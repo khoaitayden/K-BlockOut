@@ -1,0 +1,35 @@
+using System;
+using System.Collections.Generic;
+
+[Serializable]
+public class LevelData
+{
+    public int LevelNumber { get; set; }
+
+    public int Width { get; set; }
+    public int Height { get; set; }
+
+
+    public List<ExitData> Exits { get; set; } = new List<ExitData>();
+    public List<BlockData> Blocks { get; set; } = new List<BlockData>();
+
+    public LevelData Clone()
+    {
+        var copy = new LevelData
+        {
+            LevelNumber = LevelNumber,
+            Width = Width,
+            Height = Height,
+            Exits = new List<ExitData>(Exits.Count),
+            Blocks = new List<BlockData>(Blocks.Count)
+        };
+
+        foreach (var exit in Exits)
+            copy.Exits.Add(exit.Clone());
+
+        foreach (var block in Blocks)
+            copy.Blocks.Add(block.Clone());
+
+        return copy;
+    }
+}

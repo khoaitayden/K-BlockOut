@@ -1,0 +1,37 @@
+using System;
+using System.Collections.Generic;
+
+[Serializable]
+public class LevelJsonDto
+{
+    public int levelNumber;
+
+    public int width;
+    public int height;
+
+    public List<ExitJsonDto> exits = new List<ExitJsonDto>();
+    public List<BlockJsonDto> blocks = new List<BlockJsonDto>();
+}
+
+[Serializable]
+public class ExitJsonDto
+{
+    public int exitId;
+    public string edge;
+    public string color;
+    public int position;
+    public int size;
+}
+
+[Serializable]
+public class BlockJsonDto
+{
+    public int blockId;
+    public string color;    
+    public int x;
+    public int y;
+    //Bottom left
+
+    public int width;
+    public int height;
+}
