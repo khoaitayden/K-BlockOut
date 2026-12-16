@@ -7,9 +7,9 @@ public class UIController : MonoBehaviour
 
     [Header("Panels")]
     [SerializeField] private GameObject _hudPanel;
-    [SerializeField] private GameObject _winPanel;
-    [SerializeField] private GameObject _losePanel;
-    [SerializeField] private GameObject _menuPanel;
+    [SerializeField] private UIWinPanel _winPanel;
+    [SerializeField] private UILosePanel _losePanel;
+    [SerializeField] private UIMenuPanel _menuPanel;
 
     private void OnEnable()
     {
@@ -28,6 +28,24 @@ public class UIController : MonoBehaviour
             _hudController.OnReplayClicked += HandleReplayClicked;
             _hudController.OnMenuClicked += HandleMenuClicked;
         }
+
+        if (_winPanel != null)
+        {
+            _winPanel.OnNextLevelClicked += HandleNextLevelClicked;
+            _winPanel.OnReplayClicked += HandleReplayClicked;
+        }
+
+        if (_losePanel != null)
+        {
+            _losePanel.OnRetryClicked += HandleReplayClicked;
+            _losePanel.OnMenuClicked += HandleMenuClicked;
+        }
+
+        if (_menuPanel != null)
+        {
+            _menuPanel.OnResumeClicked += HandleResumeClicked;
+            _menuPanel.OnReplayClicked += HandleReplayClicked;
+        }
     }
 
     private void OnDisable()
@@ -43,6 +61,24 @@ public class UIController : MonoBehaviour
         {
             _hudController.OnReplayClicked -= HandleReplayClicked;
             _hudController.OnMenuClicked -= HandleMenuClicked;
+        }
+
+        if (_winPanel != null)
+        {
+            _winPanel.OnNextLevelClicked -= HandleNextLevelClicked;
+            _winPanel.OnReplayClicked -= HandleReplayClicked;
+        }
+
+        if (_losePanel != null)
+        {
+            _losePanel.OnRetryClicked -= HandleReplayClicked;
+            _losePanel.OnMenuClicked -= HandleMenuClicked;
+        }
+
+        if (_menuPanel != null)
+        {
+            _menuPanel.OnResumeClicked -= HandleResumeClicked;
+            _menuPanel.OnReplayClicked -= HandleReplayClicked;
         }
     }
 
@@ -61,6 +97,9 @@ public class UIController : MonoBehaviour
 
     public void ShowWin()
     {
+        if (_winPanel != null)
+            _winPanel.SetNextLevelVisible(_gameController != null && _gameController.HasNextLevel);
+
         SetPanels(hud: false, win: true, lose: false, menu: false);
     }
 
@@ -77,7 +116,18 @@ public class UIController : MonoBehaviour
             return;
         }
 
-        _menuPanel.SetActive(!_menuPanel.activeSelf);
+        if (_menuPanel.gameObject.activeSelf)
+            CloseMenu();
+        else
+            _menuPanel.gameObject.SetActive(true);
+    }
+
+    public void CloseMenu()
+    {
+        if (_gameController != null && _gameController.BoardState != null)
+            SyncToBoardState(_gameController.BoardState);
+        else if (_menuPanel != null)
+            _menuPanel.gameObject.SetActive(false);
     }
 
     private void HandleLevelLoaded(BoardState board)
@@ -95,6 +145,12 @@ public class UIController : MonoBehaviour
     private void HandleGameWon() => ShowWin();
     private void HandleGameLost() => ShowLose();
 
+    private void HandleNextLevelClicked()
+    {
+        if (_gameController != null)
+            _gameController.NextLevel();
+    }
+
     private void HandleReplayClicked()
     {
         if (_gameController != null)
@@ -104,6 +160,11 @@ public class UIController : MonoBehaviour
     private void HandleMenuClicked()
     {
         ToggleMenu();
+    }
+
+    private void HandleResumeClicked()
+    {
+        CloseMenu();
     }
 
     private void SyncToBoardState(BoardState board)
@@ -131,8 +192,8 @@ public class UIController : MonoBehaviour
     private void SetPanels(bool hud, bool win, bool lose, bool menu)
     {
         if (_hudPanel != null) _hudPanel.SetActive(hud);
-        if (_winPanel != null) _winPanel.SetActive(win);
-        if (_losePanel != null) _losePanel.SetActive(lose);
-        if (_menuPanel != null) _menuPanel.SetActive(menu);
+        if (_winPanel != null) _winPanel.gameObject.SetActive(win);
+        if (_losePanel != null) _losePanel.gameObject.SetActive(lose);
+        if (_menuPanel != null) _menuPanel.gameObject.SetActive(menu);
     }
 }

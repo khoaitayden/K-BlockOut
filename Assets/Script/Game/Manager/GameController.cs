@@ -10,6 +10,7 @@ public class GameController : MonoBehaviour
     [SerializeField] private int _startLevelIndex = 0;
 
     public BoardState BoardState { get; private set; }
+    public bool HasNextLevel => _levelManager != null && _levelManager.HasNextLevel;
 
     public event Action<BoardState> OnLevelLoaded;
     public event Action OnGameWon;
