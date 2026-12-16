@@ -1,15 +1,26 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 public class BoardView : MonoBehaviour
 {
     [SerializeField] private GameObject _cellPrefab;
     [SerializeField] private GameObject _exitCellPrefab;
     [SerializeField] private GameObject _wallCellPrefab;
+    [SerializeField] private GameObject _backgroundCellPrefab;
     [SerializeField] private ColorCatalog _colorCatalog;
     [SerializeField] private float _cellSize = 1f;
+    [SerializeField] private float _blockOutlineThickness = 0.06f;
 
     public float CellSize => _cellSize;
+
+    private static readonly Vector2Int[] CardinalDirs =
+    {
+        Vector2Int.up,
+        Vector2Int.down,
+        Vector2Int.left,
+        Vector2Int.right
+    };
 
     private readonly Dictionary<int, Transform> _blockRoots = new Dictionary<int, Transform>();
 
@@ -20,6 +31,7 @@ public class BoardView : MonoBehaviour
         if (board == null)
             return;
 
+        SpawnBackground(board);
         SpawnBorder(board);
         SpawnBlocks(board.Blocks);
     }
@@ -87,6 +99,24 @@ public class BoardView : MonoBehaviour
         return new Bounds(worldCenter, worldSize);
     }
 
+    private void SpawnBackground(BoardState board)
+    {
+        if (_backgroundCellPrefab == null)
+            return;
+
+        var backgroundRoot = new GameObject("Background").transform;
+        backgroundRoot.SetParent(transform, false);
+
+        for (int y = 0; y < board.Height; y++)
+        {
+            for (int x = 0; x < board.Width; x++)
+            {
+                Color tint = ColorCatalog.GetBoardCellColor(_colorCatalog, x, y);
+                SpawnCell(_backgroundCellPrefab, backgroundRoot, GridToLocal(x, y), tint, -1, $"Bg_{x}_{y}");
+            }
+        }
+    }
+
     private void SpawnBorder(BoardState board)
     {
         for (int y = -1; y <= board.Height; y++)
@@ -128,11 +158,69 @@ public class BoardView : MonoBehaviour
                 SpawnCell(_cellPrefab, blockRoot, GridToLocal(cell.X, cell.Y), color, 1, $"Cell_{c}");
             }
 
+            DrawBlockOutline(blockRoot, block.Cells);
             _blockRoots[block.Id] = blockRoot;
         }
     }
 
+    private void DrawBlockOutline(Transform blockRoot, IReadOnlyList<CellData> cells)
+    {
+        float thickness = Mathf.Clamp(_blockOutlineThickness, 0f, _cellSize * 0.45f);
+        if (thickness <= 0f || _cellPrefab == null || cells == null || cells.Count == 0)
+            return;
+
+        if (blockRoot.GetComponent<SortingGroup>() == null)
+            blockRoot.gameObject.AddComponent<SortingGroup>().sortingOrder = 1;
+
+        var occupied = new HashSet<Vector2Int>();
+        for (int i = 0; i < cells.Count; i++)
+            occupied.Add(new Vector2Int(cells[i].X, cells[i].Y));
+
+        Color outlineColor = _colorCatalog != null
+            ? _colorCatalog.BlockOutlineColor
+            : new Color(0.024f, 0.024f, 0.031f, 1f);
+        float edgeOffset = (_cellSize - thickness) * 0.5f;
+
+        var outlineRoot = new GameObject("Outline").transform;
+        outlineRoot.SetParent(blockRoot, false);
+
+        foreach (Vector2Int cell in occupied)
+        {
+            Vector3 center = GridToLocal(cell.x, cell.y);
+
+            for (int d = 0; d < CardinalDirs.Length; d++)
+            {
+                Vector2Int dir = CardinalDirs[d];
+                if (occupied.Contains(cell + dir))
+                    continue;
+
+                Vector2 size = dir.x == 0 ? new Vector2(_cellSize, thickness) : new Vector2(thickness, _cellSize);
+                Vector3 offset = new Vector3(dir.x * edgeOffset, dir.y * edgeOffset, 0f);
+                SpawnCell(_cellPrefab, outlineRoot, center + offset, size, outlineColor, 2, $"Edge_{cell.x}_{cell.y}_{d}");
+            }
+
+            for (int cy = -1; cy <= 1; cy += 2)
+            {
+                for (int cx = -1; cx <= 1; cx += 2)
+                {
+                    if (occupied.Contains(new Vector2Int(cell.x + cx, cell.y)) &&
+                        occupied.Contains(new Vector2Int(cell.x, cell.y + cy)) &&
+                        !occupied.Contains(new Vector2Int(cell.x + cx, cell.y + cy)))
+                    {
+                        Vector3 offset = new Vector3(cx * edgeOffset, cy * edgeOffset, 0f);
+                        SpawnCell(_cellPrefab, outlineRoot, center + offset, new Vector2(thickness, thickness), outlineColor, 2, $"Corner_{cell.x}_{cell.y}_{cx}_{cy}");
+                    }
+                }
+            }
+        }
+    }
+
     private void SpawnCell(GameObject prefab, Transform parent, Vector3 localPos, Color? tint, int sortingOrder, string name)
+    {
+        SpawnCell(prefab, parent, localPos, new Vector2(_cellSize, _cellSize), tint, sortingOrder, name);
+    }
+
+    private void SpawnCell(GameObject prefab, Transform parent, Vector3 localPos, Vector2 worldSize, Color? tint, int sortingOrder, string name)
     {
         if (prefab == null)
             return;
@@ -144,9 +232,39 @@ public class BoardView : MonoBehaviour
         SpriteRenderer sr = obj.GetComponentInChildren<SpriteRenderer>();
         if (sr != null)
         {
+            ApplyCellSize(sr, worldSize);
             if (tint.HasValue)
                 sr.color = tint.Value;
             sr.sortingOrder = sortingOrder;
+        }
+    }
+
+    public static void ApplyCellSize(SpriteRenderer sr, float cellSize)
+    {
+        ApplyCellSize(sr, new Vector2(cellSize, cellSize));
+    }
+
+    public static void ApplyCellSize(SpriteRenderer sr, Vector2 worldSize)
+    {
+        if (sr == null)
+            return;
+
+        if (sr.drawMode != SpriteDrawMode.Simple)
+        {
+            sr.size = worldSize;
+            return;
+        }
+
+        if (sr.sprite == null)
+            return;
+
+        Vector2 spriteSize = sr.sprite.bounds.size;
+        if (spriteSize.x > 0f && spriteSize.y > 0f)
+        {
+            sr.transform.localScale = new Vector3(
+                worldSize.x / spriteSize.x,
+                worldSize.y / spriteSize.y,
+                1f);
         }
     }
 

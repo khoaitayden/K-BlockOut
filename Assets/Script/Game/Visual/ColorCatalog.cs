@@ -14,6 +14,12 @@ public class ColorCatalog : ScriptableObject
 
     [SerializeField] private Color _defaultColor = Color.white;
     [SerializeField] private Color _wallColor = new Color(0.25f, 0.25f, 0.30f, 1f);
+    [SerializeField] private Color _blockOutlineColor = new Color(0.024f, 0.024f, 0.031f, 1f);
+
+    [Header("Board Background")]
+    [SerializeField] private Color _boardCellColorA = new Color(0.18f, 0.20f, 0.25f, 1f);
+    [SerializeField] private Color _boardCellColorB = new Color(0.24f, 0.26f, 0.32f, 1f);
+
     [SerializeField] private List<ColorEntry> _colors = new List<ColorEntry>
     {
         new ColorEntry { blockColor = BlockColor.Red, color = new Color(0.90f, 0.25f, 0.25f, 1f) },
@@ -25,6 +31,24 @@ public class ColorCatalog : ScriptableObject
     };
 
     public Color WallColor => _wallColor;
+    public Color BlockOutlineColor => _blockOutlineColor;
+    public Color BoardCellColorA => _boardCellColorA;
+    public Color BoardCellColorB => _boardCellColorB;
+
+    public Color GetBoardCellColor(int x, int y)
+    {
+        return ((x + y) & 1) == 0 ? _boardCellColorA : _boardCellColorB;
+    }
+
+    public static Color GetBoardCellColor(ColorCatalog catalog, int x, int y)
+    {
+        if (catalog != null)
+            return catalog.GetBoardCellColor(x, y);
+
+        return ((x + y) & 1) == 0
+            ? new Color(0.18f, 0.20f, 0.25f, 1f)
+            : new Color(0.24f, 0.26f, 0.32f, 1f);
+    }
 
     public Color GetColor(BlockColor blockColor)
     {

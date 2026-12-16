@@ -6,6 +6,7 @@ using UnityEditor;
 
 public class LevelBuilder : MonoBehaviour
 {
+    private const string BackgroundRootName = "__BuilderBackground";
     private const string WallsRootName = "__BuilderWalls";
     private const string CellVisualPrefix = "__Cell_";
     private const string BlockCellPrefix = "Cell_";
@@ -20,6 +21,7 @@ public class LevelBuilder : MonoBehaviour
     [SerializeField] private GameObject _builderCellPrefab;
     [SerializeField] private GameObject _builderExitCellPrefab;
     [SerializeField] private GameObject _builderWallCellPrefab;
+    [SerializeField] private GameObject _builderBackgroundCellPrefab;
     [SerializeField] private ColorCatalog _colorCatalog;
     [SerializeField] private float _cellSize = 1f;
 
@@ -300,6 +302,7 @@ public class LevelBuilder : MonoBehaviour
             return;
 
         BuilderExit[] exits = GetComponentsInChildren<BuilderExit>(false);
+        RebuildBackground();
         RebuildWalls(exits);
         RefreshExits(exits);
         RefreshBlocks();
@@ -307,6 +310,10 @@ public class LevelBuilder : MonoBehaviour
 
     public void SetPreviewVisible(bool visible)
     {
+        Transform backgroundRoot = transform.Find(BackgroundRootName);
+        if (backgroundRoot != null)
+            backgroundRoot.gameObject.SetActive(visible);
+
         Transform wallsRoot = transform.Find(WallsRootName);
         if (wallsRoot != null)
             wallsRoot.gameObject.SetActive(visible);
@@ -316,6 +323,39 @@ public class LevelBuilder : MonoBehaviour
 
         foreach (BuilderBlock block in GetComponentsInChildren<BuilderBlock>(true))
             SetChildRenderersEnabled(block.transform, visible);
+    }
+
+    private void RebuildBackground()
+    {
+        Transform backgroundRoot = transform.Find(BackgroundRootName);
+        if (backgroundRoot == null)
+        {
+            backgroundRoot = new GameObject(BackgroundRootName).transform;
+            backgroundRoot.SetParent(transform, false);
+        }
+
+        for (int i = backgroundRoot.childCount - 1; i >= 0; i--)
+            DestroyChildObject(backgroundRoot.GetChild(i).gameObject);
+
+        if (_builderBackgroundCellPrefab == null)
+            return;
+
+        for (int y = 0; y < _height; y++)
+        {
+            for (int x = 0; x < _width; x++)
+            {
+                GameObject bg = InstantiateElement(_builderBackgroundCellPrefab, $"Bg_{x}_{y}", backgroundRoot);
+                bg.transform.localPosition = new Vector3(x * _cellSize, y * _cellSize, 0f);
+
+                SpriteRenderer sr = bg.GetComponentInChildren<SpriteRenderer>();
+                if (sr != null)
+                {
+                    BoardView.ApplyCellSize(sr, _cellSize);
+                    sr.sortingOrder = -1;
+                    sr.color = ColorCatalog.GetBoardCellColor(_colorCatalog, x, y);
+                }
+            }
+        }
     }
 
     private void RebuildWalls(BuilderExit[] exits)
@@ -412,6 +452,10 @@ public class LevelBuilder : MonoBehaviour
             existing.Add(cellComp);
         }
 
+        SpriteRenderer template = _builderCellPrefab != null
+            ? _builderCellPrefab.GetComponentInChildren<SpriteRenderer>()
+            : null;
+
         for (int i = 0; i < block.Cells.Count; i++)
         {
             BuilderBlockCell cellComp = existing[i];
@@ -422,9 +466,8 @@ public class LevelBuilder : MonoBehaviour
             if (sr == null)
                 sr = cellComp.gameObject.AddComponent<SpriteRenderer>();
 
-            sr.sortingOrder = 1;
-            sr.color = color;
-            sr.enabled = true;
+            ApplySpriteTemplate(sr, template, color, 1);
+            BoardView.ApplyCellSize(sr, _cellSize);
         }
     }
 

@@ -2460,6 +2460,7 @@ MonoBehaviour:
   _cellPrefab: {fileID: 4342109041816254207, guid: 1d4d8342493195676999ed24eafc58cf, type: 3}
   _exitCellPrefab: {fileID: 6429830342013838303, guid: b015f2c4edc1ea0a3b4eb6947c054b2d, type: 3}
   _wallCellPrefab: {fileID: 34418843161976484, guid: da3b5bb066775bd14a031fc983531438, type: 3}
+  _backgroundCellPrefab: {fileID: 1000000000000000001, guid: f4a8c2e19b374d058c1a6e92d4f07b31, type: 3}
   _colorCatalog: {fileID: 11400000, guid: dca7f1e5617425df2bce7561bbb0e8f7, type: 2}
   _cellSize: 1
 --- !u!4 &1125342775
