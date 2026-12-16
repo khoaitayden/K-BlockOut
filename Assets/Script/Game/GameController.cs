@@ -1,0 +1,58 @@
+using UnityEngine;
+
+public class GameController : MonoBehaviour
+{
+    [SerializeField] private LevelManager _levelManager;
+    [SerializeField] private BoardView _boardView;
+    [SerializeField] private int _startLevelIndex = 0;
+
+    public BoardState BoardState { get; private set; }
+
+    private void Start()
+    {
+        if (_levelManager != null && _levelManager.LevelCount > 0)
+            LoadLevel(_startLevelIndex);
+    }
+
+    private void Update()
+    {
+        if (BoardState == null || BoardState.Status != GameStatus.Playing)
+            return;
+
+        GameStatus status = BoardState.TickTimer(Time.deltaTime);
+        if (status == GameStatus.Lost)
+            Debug.Log("Level Lost: Time expired!");
+    }
+
+    public void LoadLevel(int index)
+    {
+        LevelData levelData = _levelManager.LoadLevel(index);
+        BoardState = new BoardState(levelData);
+        _boardView.Render(BoardState);
+    }
+
+    public void RestartLevel()
+    {
+        LoadLevel(_levelManager.CurrentLevelIndex);
+    }
+
+    public void NextLevel()
+    {
+        if (_levelManager.HasNextLevel)
+            LoadLevel(_levelManager.CurrentLevelIndex + 1);
+    }
+
+    public MoveResult TryMoveBlock(int blockId, MoveDirection direction, int steps = 1)
+    {
+        if (BoardState == null)
+            return MoveResult.Invalid(blockId, direction, MoveFailureReason.GameAlreadyEnded);
+
+        MoveResult result = BoardState.TryMove(blockId, direction, steps);
+        _boardView.ApplyMove(result);
+
+        if (result.ResultingStatus == GameStatus.Won)
+            Debug.Log("Level Won!");
+
+        return result;
+    }
+}
