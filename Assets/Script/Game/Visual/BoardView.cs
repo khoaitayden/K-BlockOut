@@ -4,6 +4,7 @@ using UnityEngine;
 public class BoardView : MonoBehaviour
 {
     [SerializeField] private GameObject _cellPrefab;
+    [SerializeField] private GameObject _exitCellPrefab;
     [SerializeField] private GameObject _wallCellPrefab;
     [SerializeField] private ColorCatalog _colorCatalog;
     [SerializeField] private float _cellSize = 1f;
@@ -99,11 +100,13 @@ public class BoardView : MonoBehaviour
                 ExitData exit = FindExitAtBorderCell(board, x, y);
                 if (exit != null)
                 {
-                    SpawnCell(_cellPrefab, transform, GridToLocal(x, y), GetUnityColor(exit.Color), 0, $"Exit_{exit.Id}_{x}_{y}");
+                    GameObject exitPrefab = _exitCellPrefab != null ? _exitCellPrefab : _cellPrefab;
+                    SpawnCell(exitPrefab, transform, GridToLocal(x, y), GetUnityColor(exit.Color), 0, $"Exit_{exit.Id}_{x}_{y}");
                 }
                 else
                 {
-                    SpawnCell(_wallCellPrefab, transform, GridToLocal(x, y), null, 0, $"Wall_{x}_{y}");
+                    Color? wallTint = _colorCatalog != null ? _colorCatalog.WallColor : (Color?)null;
+                    SpawnCell(_wallCellPrefab, transform, GridToLocal(x, y), wallTint, 0, $"Wall_{x}_{y}");
                 }
             }
         }

@@ -13,6 +13,7 @@ public class ColorCatalog : ScriptableObject
     }
 
     [SerializeField] private Color _defaultColor = Color.white;
+    [SerializeField] private Color _wallColor = new Color(0.25f, 0.25f, 0.30f, 1f);
     [SerializeField] private List<ColorEntry> _colors = new List<ColorEntry>
     {
         new ColorEntry { blockColor = BlockColor.Red, color = new Color(0.90f, 0.25f, 0.25f, 1f) },
@@ -22,6 +23,8 @@ public class ColorCatalog : ScriptableObject
         new ColorEntry { blockColor = BlockColor.Purple, color = new Color(0.65f, 0.30f, 0.85f, 1f) },
         new ColorEntry { blockColor = BlockColor.Orange, color = new Color(0.95f, 0.50f, 0.15f, 1f) }
     };
+
+    public Color WallColor => _wallColor;
 
     public Color GetColor(BlockColor blockColor)
     {

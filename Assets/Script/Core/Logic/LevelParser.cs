@@ -38,6 +38,60 @@ public static class LevelParser
         return level;
     }
 
+    public static LevelJsonDto ToDto(LevelData level)
+    {
+        if (level == null)
+            throw new ArgumentNullException(nameof(level));
+
+        var dto = new LevelJsonDto
+        {
+            levelNumber = level.LevelNumber,
+            width = level.Width,
+            height = level.Height,
+            timeLimitSeconds = level.TimeLimitSeconds
+        };
+
+        foreach (ExitData exit in level.Exits)
+        {
+            dto.exits.Add(new ExitJsonDto
+            {
+                exitId = exit.Id,
+                edge = exit.Edge.ToString(),
+                color = exit.Color.ToString(),
+                position = exit.Position,
+                size = exit.Size
+            });
+        }
+
+        foreach (BlockData block in level.Blocks)
+        {
+            var blockDto = new BlockJsonDto
+            {
+                blockId = block.Id,
+                color = block.Color.ToString(),
+                x = block.X,
+                y = block.Y,
+                width = block.Width,
+                height = block.Height
+            };
+
+            foreach (CellData cell in block.Cells)
+            {
+                blockDto.cells.Add(new CellJsonDto { x = cell.X, y = cell.Y });
+            }
+
+            dto.blocks.Add(blockDto);
+        }
+
+        return dto;
+    }
+
+    public static string ToJson(LevelData level, bool prettyPrint = true)
+    {
+        LevelJsonDto dto = ToDto(level);
+        return JsonUtility.ToJson(dto, prettyPrint);
+    }
+
     private static void ParseExits(LevelJsonDto dto, LevelData level)
     {
         if (dto.exits == null)

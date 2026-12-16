@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: ColorCatalog
   m_EditorClassIdentifier: Assembly-CSharp::ColorCatalog
   _defaultColor: {r: 1, g: 1, b: 1, a: 1}
+  _wallColor: {r: 0.13207549, g: 0.13207549, b: 0.13207549, a: 1}
   _colors:
   - blockColor: 1
     color: {r: 0.9, g: 0.25, b: 0.25, a: 1}

@@ -364,6 +364,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelManager
   _levelJsons:
   - {fileID: 4900000, guid: 74fac2d595a79effab8cd19d955a9bff, type: 3}
+  - {fileID: 4900000, guid: a10c0a4597ee41722b5124baea3f71fa, type: 3}
+  - {fileID: 4900000, guid: d3f2d4e6cbca45db4b578340449dd344, type: 3}
 --- !u!4 &149888683
 Transform:
   m_ObjectHideFlags: 0
@@ -892,8 +894,8 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 146646195}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 400, y: 70}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -2455,6 +2457,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BoardView
   _cellPrefab: {fileID: 4342109041816254207, guid: 1d4d8342493195676999ed24eafc58cf, type: 3}
+  _exitCellPrefab: {fileID: 6429830342013838303, guid: b015f2c4edc1ea0a3b4eb6947c054b2d, type: 3}
   _wallCellPrefab: {fileID: 34418843161976484, guid: da3b5bb066775bd14a031fc983531438, type: 3}
   _colorCatalog: {fileID: 11400000, guid: dca7f1e5617425df2bce7561bbb0e8f7, type: 2}
   _cellSize: 1
@@ -2558,7 +2561,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 36
+  m_fontSize: 48
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -3051,8 +3054,8 @@ RectTransform:
   - {fileID: 866987697}
   m_Father: {fileID: 146646195}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 280, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -3863,8 +3866,8 @@ RectTransform:
   - {fileID: 1050232831}
   m_Father: {fileID: 146646195}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 280, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -4614,8 +4617,8 @@ RectTransform:
   - {fileID: 1212402857}
   m_Father: {fileID: 146646195}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 280, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -4786,7 +4789,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 36
+  m_fontSize: 48
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
