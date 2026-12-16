@@ -76,7 +76,7 @@ public class LevelTester : MonoBehaviour
             _cameraController.FocusOnBoard(_boardView, _boardState);
 
         if (_blocksDragController != null)
-            _blocksDragController.Bind(_boardState, _boardView, TryMoveBlock);
+            _blocksDragController.Bind(_boardState, _boardView, TryMoveBlock, HandleMoveCompleted);
     }
 
     private void RefreshTimerVisibilityAndDisplay()
@@ -121,5 +121,11 @@ public class LevelTester : MonoBehaviour
         }
 
         return result;
+    }
+
+    private void HandleMoveCompleted()
+    {
+        if (_boardState != null && _boardState.AdvanceGhostExits())
+            _boardView.RefreshExits(_boardState);
     }
 }

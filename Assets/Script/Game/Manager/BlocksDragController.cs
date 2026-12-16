@@ -7,6 +7,7 @@ public class BlocksDragController : MonoBehaviour
     private BoardState _board;
     private BoardView _boardView;
     private Func<int, MoveDirection, int, MoveResult> _tryMove;
+    private Action _onMoveCompleted;
 
     private int _draggedBlockId = -1;
     private Vector2 _dragStartPointerWorld;
@@ -34,12 +35,13 @@ public class BlocksDragController : MonoBehaviour
         InputController.Instance.OnDragEnd -= HandleDragEnd;
     }
 
-    public void Bind(BoardState board, BoardView boardView, Func<int, MoveDirection, int, MoveResult> tryMove)
+    public void Bind(BoardState board, BoardView boardView, Func<int, MoveDirection, int, MoveResult> tryMove, Action onMoveCompleted = null)
     {
         ResetDrag();
         _board = board;
         _boardView = boardView;
         _tryMove = tryMove;
+        _onMoveCompleted = onMoveCompleted;
     }
 
     public void SetInputEnabled(bool isEnabled)
@@ -104,17 +106,27 @@ public class BlocksDragController : MonoBehaviour
         float floatGridY = _blockStartGrid.y + worldDelta.y / _boardView.CellSize;
 
         SnapTarget target = MathGrid.FindClosestTarget(_reachableTargets, floatGridX, floatGridY);
+        bool movedOrExited = false;
         if (target != null)
         {
             for (int i = 0; i < target.Path.Count; i++)
             {
                 MoveStep step = target.Path[i];
                 MoveResult result = _tryMove(_draggedBlockId, step.Direction, step.Steps);
-                if (!result.IsValid || result.ExitedBoard)
+                if (!result.IsValid)
+                    break;
+
+                if (result.StepsMoved > 0 || result.ExitedBoard)
+                    movedOrExited = true;
+
+                if (result.ExitedBoard)
                     break;
             }
         }
 
         ResetDrag();
+
+        if (movedOrExited && _board.Status == GameStatus.Playing)
+            _onMoveCompleted?.Invoke();
     }
 }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [SelectionBase]
@@ -8,11 +9,29 @@ public class BuilderExit : MonoBehaviour
     public BlockColor Color = BlockColor.Red;
     public int Position = 0;
     public int Size = 1;
+    public List<GhostExitStep> GhostExit = new List<GhostExitStep>();
+
+    public bool IsGhostExit => GhostExit != null && GhostExit.Count > 1;
 
     private void OnValidate()
     {
         if (Size < 1) Size = 1;
         if (Position < 0) Position = 0;
+
+        if (GhostExit != null && GhostExit.Count > 0)
+        {
+            for (int i = 0; i < GhostExit.Count; i++)
+            {
+                GhostExitStep step = GhostExit[i];
+                if (step.Position < 0) step.Position = 0;
+                if (step.Size < 1) step.Size = 1;
+                GhostExit[i] = step;
+            }
+
+            Edge = GhostExit[0].Edge;
+            Position = GhostExit[0].Position;
+            Size = GhostExit[0].Size;
+        }
 
 #if UNITY_EDITOR
         LevelBuilder builder = GetComponentInParent<LevelBuilder>();
@@ -39,6 +58,8 @@ public class BuilderExit : MonoBehaviour
 
     public ExitData ToExitData()
     {
-        return new ExitData(ExitId, Edge, Color, Position, Size);
+        return IsGhostExit
+            ? new ExitData(ExitId, Edge, Color, Position, Size, GhostExit)
+            : new ExitData(ExitId, Edge, Color, Position, Size);
     }
 }

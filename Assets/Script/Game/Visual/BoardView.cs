@@ -23,6 +23,8 @@ public class BoardView : MonoBehaviour
     };
 
     private readonly Dictionary<int, Transform> _blockRoots = new Dictionary<int, Transform>();
+    private readonly Dictionary<Vector2Int, GameObject> _wallCells = new Dictionary<Vector2Int, GameObject>();
+    private Transform _exitsRoot;
 
     public void Render(BoardState board)
     {
@@ -58,6 +60,8 @@ public class BoardView : MonoBehaviour
     public void Clear()
     {
         _blockRoots.Clear();
+        _wallCells.Clear();
+        _exitsRoot = null;
 
         for (int i = transform.childCount - 1; i >= 0; i--)
         {
@@ -119,6 +123,8 @@ public class BoardView : MonoBehaviour
 
     private void SpawnBorder(BoardState board)
     {
+        Color? wallTint = _colorCatalog != null ? _colorCatalog.WallColor : (Color?)null;
+
         for (int y = -1; y <= board.Height; y++)
         {
             for (int x = -1; x <= board.Width; x++)
@@ -127,16 +133,66 @@ public class BoardView : MonoBehaviour
                 if (!isBorder)
                     continue;
 
-                ExitData exit = FindExitAtBorderCell(board, x, y);
-                if (exit != null)
+                GameObject wall = SpawnCell(_wallCellPrefab, transform, GridToLocal(x, y), wallTint, 0, $"Wall_{x}_{y}");
+                bool isCorner = (x == -1 || x == board.Width) && (y == -1 || y == board.Height);
+                if (!isCorner && wall != null)
+                    _wallCells[new Vector2Int(x, y)] = wall;
+            }
+        }
+
+        _exitsRoot = new GameObject("Exits").transform;
+        _exitsRoot.SetParent(transform, false);
+        RefreshExits(board);
+    }
+
+    public void RefreshExits(BoardState board)
+    {
+        if (board == null || _exitsRoot == null)
+            return;
+
+        for (int i = _exitsRoot.childCount - 1; i >= 0; i--)
+            Destroy(_exitsRoot.GetChild(i).gameObject);
+
+        foreach (GameObject wall in _wallCells.Values)
+            wall.SetActive(true);
+
+        GameObject exitPrefab = _exitCellPrefab != null ? _exitCellPrefab : _cellPrefab;
+        var occupiedCells = new HashSet<Vector2Int>();
+
+        for (int i = 0; i < board.Exits.Count; i++)
+        {
+            ExitData exit = board.Exits[i];
+            Color exitColor = GetUnityColor(exit.Color);
+
+            for (int s = 0; s < exit.Size; s++)
+            {
+                Vector2Int cell = BorderCellToGrid(exit.Edge, exit.Position + s, board.Width, board.Height);
+                occupiedCells.Add(cell);
+
+                if (_wallCells.TryGetValue(cell, out GameObject wall))
+                    wall.SetActive(false);
+
+                SpawnCell(exitPrefab, _exitsRoot, GridToLocal(cell.x, cell.y), exitColor, 0, $"Exit_{exit.Id}_{cell.x}_{cell.y}");
+            }
+        }
+
+        for (int i = 0; i < board.Exits.Count; i++)
+        {
+            ExitData exit = board.Exits[i];
+            if (!exit.IsGhostExit)
+                continue;
+
+            Color previewColor = GetGhostPreviewColor(_colorCatalog, exit.Color);
+            for (int k = 0; k < exit.GhostExits.Count; k++)
+            {
+                GhostExitStep step = exit.GhostExits[k];
+                for (int s = 0; s < step.Size; s++)
                 {
-                    GameObject exitPrefab = _exitCellPrefab != null ? _exitCellPrefab : _cellPrefab;
-                    SpawnCell(exitPrefab, transform, GridToLocal(x, y), GetUnityColor(exit.Color), 0, $"Exit_{exit.Id}_{x}_{y}");
-                }
-                else
-                {
-                    Color? wallTint = _colorCatalog != null ? _colorCatalog.WallColor : (Color?)null;
-                    SpawnCell(_wallCellPrefab, transform, GridToLocal(x, y), wallTint, 0, $"Wall_{x}_{y}");
+                    Vector2Int cell = BorderCellToGrid(step.Edge, step.Position + s, board.Width, board.Height);
+                    if (!occupiedCells.Add(cell))
+                        continue;
+
+                    SpawnCell(exitPrefab, _exitsRoot, GridToLocal(cell.x, cell.y), previewColor, 1, $"GhostPreview_{exit.Id}_{cell.x}_{cell.y}");
                 }
             }
         }
@@ -215,15 +271,15 @@ public class BoardView : MonoBehaviour
         }
     }
 
-    private void SpawnCell(GameObject prefab, Transform parent, Vector3 localPos, Color? tint, int sortingOrder, string name)
+    private GameObject SpawnCell(GameObject prefab, Transform parent, Vector3 localPos, Color? tint, int sortingOrder, string name)
     {
-        SpawnCell(prefab, parent, localPos, new Vector2(_cellSize, _cellSize), tint, sortingOrder, name);
+        return SpawnCell(prefab, parent, localPos, new Vector2(_cellSize, _cellSize), tint, sortingOrder, name);
     }
 
-    private void SpawnCell(GameObject prefab, Transform parent, Vector3 localPos, Vector2 worldSize, Color? tint, int sortingOrder, string name)
+    private GameObject SpawnCell(GameObject prefab, Transform parent, Vector3 localPos, Vector2 worldSize, Color? tint, int sortingOrder, string name)
     {
         if (prefab == null)
-            return;
+            return null;
 
         GameObject obj = Instantiate(prefab, parent);
         obj.name = name;
@@ -237,6 +293,8 @@ public class BoardView : MonoBehaviour
                 sr.color = tint.Value;
             sr.sortingOrder = sortingOrder;
         }
+
+        return obj;
     }
 
     public static void ApplyCellSize(SpriteRenderer sr, float cellSize)
@@ -268,28 +326,25 @@ public class BoardView : MonoBehaviour
         }
     }
 
-    private ExitData FindExitAtBorderCell(BoardState board, int x, int y)
+    public static Vector2Int BorderCellToGrid(GridEdge edge, int pos, int width, int height)
     {
-        bool isCorner = (x == -1 || x == board.Width) && (y == -1 || y == board.Height);
-        if (isCorner)
-            return null;
-
-        GridEdge edge;
-        int pos;
-
-        if (y == board.Height) { edge = GridEdge.Top; pos = x; }
-        else if (y == -1) { edge = GridEdge.Bottom; pos = x; }
-        else if (x == -1) { edge = GridEdge.Left; pos = y; }
-        else { edge = GridEdge.Right; pos = y; }
-
-        for (int i = 0; i < board.Exits.Count; i++)
+        return edge switch
         {
-            ExitData exit = board.Exits[i];
-            if (exit.Edge == edge && pos >= exit.Position && pos <= exit.EndPosition)
-                return exit;
-        }
+            GridEdge.Top => new Vector2Int(pos, height),
+            GridEdge.Bottom => new Vector2Int(pos, -1),
+            GridEdge.Left => new Vector2Int(-1, pos),
+            GridEdge.Right => new Vector2Int(width, pos),
+            _ => Vector2Int.zero
+        };
+    }
 
-        return null;
+    public static Color GetGhostPreviewColor(ColorCatalog catalog, BlockColor blockColor)
+    {
+        Color exitColor = catalog != null ? catalog.GetColor(blockColor) : Color.white;
+        Color wallColor = catalog != null ? catalog.WallColor : new Color(0.25f, 0.25f, 0.30f, 1f);
+        Color blended = Color.Lerp(wallColor, exitColor, 0.5f);
+        blended.a = 0.5f;
+        return blended;
     }
 
     private Vector3 GridToLocal(int x, int y)

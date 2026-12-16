@@ -53,14 +53,30 @@ public static class LevelParser
 
         foreach (ExitData exit in level.Exits)
         {
-            dto.exits.Add(new ExitJsonDto
+            var exitDto = new ExitJsonDto
             {
                 exitId = exit.Id,
                 edge = exit.Edge.ToString(),
                 color = exit.Color.ToString(),
                 position = exit.Position,
                 size = exit.Size
-            });
+            };
+
+            if (exit.GhostExits != null && exit.GhostExits.Count > 0)
+            {
+                for (int i = 0; i < exit.GhostExits.Count; i++)
+                {
+                    GhostExitStep step = exit.GhostExits[i];
+                    exitDto.ghostExit.Add(new GhostExitJsonDto
+                    {
+                        edge = step.Edge.ToString(),
+                        position = step.Position,
+                        size = step.Size
+                    });
+                }
+            }
+
+            dto.exits.Add(exitDto);
         }
 
         foreach (BlockData block in level.Blocks)
@@ -99,21 +115,91 @@ public static class LevelParser
 
         foreach (ExitJsonDto exitDto in dto.exits)
         {
-            GridEdge edge = ParseEdge(exitDto.edge);
             BlockColor color = ParseColor(exitDto.color);
 
-            int edgeLength = (edge == GridEdge.Top || edge == GridEdge.Bottom)
-                ? level.Width
-                : level.Height;
-
-            if (exitDto.size <= 0 || exitDto.position < 0 || exitDto.position + exitDto.size > edgeLength)
+            if (exitDto.ghostExit != null && exitDto.ghostExit.Count > 0)
             {
-                throw new ArgumentException(
-                    $"Exit {exitDto.exitId} ({edge}) span [{exitDto.position}, {exitDto.position + exitDto.size - 1}] is out of bounds for length {edgeLength}.");
-            }
+                var steps = new List<GhostExitStep>(exitDto.ghostExit.Count);
+                for (int i = 0; i < exitDto.ghostExit.Count; i++)
+                {
+                    GhostExitJsonDto stepDto = exitDto.ghostExit[i];
+                    GridEdge stepEdge = ParseEdge(stepDto.edge);
+                    ValidateExitSpan(level, exitDto.exitId, stepEdge, stepDto.position, stepDto.size);
+                    steps.Add(new GhostExitStep(stepEdge, stepDto.position, stepDto.size));
+                }
 
-            level.Exits.Add(new ExitData(exitDto.exitId, edge, color, exitDto.position, exitDto.size));
+                level.Exits.Add(new ExitData(
+                    exitDto.exitId,
+                    steps[0].Edge,
+                    color,
+                    steps[0].Position,
+                    steps[0].Size,
+                    steps));
+            }
+            else
+            {
+                GridEdge edge = ParseEdge(exitDto.edge);
+                ValidateExitSpan(level, exitDto.exitId, edge, exitDto.position, exitDto.size);
+                level.Exits.Add(new ExitData(exitDto.exitId, edge, color, exitDto.position, exitDto.size));
+            }
         }
+
+        ValidateExitOverlaps(level.Exits);
+    }
+
+    private static void ValidateExitSpan(LevelData level, int exitId, GridEdge edge, int position, int size)
+    {
+        int edgeLength = (edge == GridEdge.Top || edge == GridEdge.Bottom)
+            ? level.Width
+            : level.Height;
+
+        if (size <= 0 || position < 0 || position + size > edgeLength)
+        {
+            throw new ArgumentException(
+                $"Exit {exitId} ({edge}) span [{position}, {position + size - 1}] is out of bounds for length {edgeLength}.");
+        }
+    }
+
+    private static void ValidateExitOverlaps(List<ExitData> exits)
+    {
+        for (int i = 0; i < exits.Count; i++)
+        {
+            ExitData a = exits[i];
+            for (int j = i + 1; j < exits.Count; j++)
+            {
+                ExitData b = exits[j];
+
+                if (ExitsOverlap(a.Edge, a.Position, a.Size, b.Edge, b.Position, b.Size))
+                    throw new ArgumentException($"Exit {a.Id} overlaps Exit {b.Id} on {a.Edge}.");
+
+                if (a.IsGhostExit && !b.IsGhostExit && GhostStopsOverlapExit(a.GhostExits, b.Edge, b.Position, b.Size))
+                    throw new ArgumentException($"Ghost Exit {a.Id} overlaps normal Exit {b.Id} along its path.");
+
+                if (b.IsGhostExit && !a.IsGhostExit && GhostStopsOverlapExit(b.GhostExits, a.Edge, a.Position, a.Size))
+                    throw new ArgumentException($"Ghost Exit {b.Id} overlaps normal Exit {a.Id} along its path.");
+            }
+        }
+    }
+
+    public static bool GhostStopsOverlapExit(IReadOnlyList<GhostExitStep> ghostStops, GridEdge edge, int position, int size)
+    {
+        for (int i = 0; i < ghostStops.Count; i++)
+        {
+            GhostExitStep step = ghostStops[i];
+            if (ExitsOverlap(step.Edge, step.Position, step.Size, edge, position, size))
+                return true;
+        }
+        return false;
+    }
+
+    public static bool ExitsOverlap(GridEdge edgeA, int posA, int sizeA, GridEdge edgeB, int posB, int sizeB)
+    {
+        if (edgeA != edgeB)
+            return false;
+
+        int endA = posA + sizeA - 1;
+        int endB = posB + sizeB - 1;
+        return posA <= endB && endA >= posB;
     }
 
     private static void ParseBlocks(LevelJsonDto dto, LevelData level)

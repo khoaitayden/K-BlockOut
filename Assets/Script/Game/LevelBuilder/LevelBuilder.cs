@@ -8,6 +8,7 @@ public class LevelBuilder : MonoBehaviour
 {
     private const string BackgroundRootName = "__BuilderBackground";
     private const string WallsRootName = "__BuilderWalls";
+    private const string GhostPreviewsRootName = "__BuilderGhostPreviews";
     private const string CellVisualPrefix = "__Cell_";
     private const string BlockCellPrefix = "Cell_";
 
@@ -179,6 +180,9 @@ public class LevelBuilder : MonoBehaviour
 
         exit.Edge = bestEdge;
         exit.Position = bestPos;
+        if (exit.GhostExit != null && exit.GhostExit.Count > 0)
+            exit.GhostExit[0] = new GhostExitStep(bestEdge, bestPos, exit.Size);
+
         exit.name = $"Exit_{exit.ExitId}_{bestEdge}";
         RefreshVisuals();
         return true;
@@ -186,18 +190,89 @@ public class LevelBuilder : MonoBehaviour
 
     private bool IsExitOverlapping(BuilderExit movingExit, GridEdge edge, int pos)
     {
-        int end = pos + movingExit.Size - 1;
         foreach (BuilderExit other in GetComponentsInChildren<BuilderExit>(false))
         {
-            if (other == movingExit || other.Edge != edge)
+            if (other == movingExit)
                 continue;
 
-            int otherEnd = other.Position + other.Size - 1;
-            if (pos <= otherEnd && end >= other.Position)
+            if (LevelParser.ExitsOverlap(edge, pos, movingExit.Size, other.Edge, other.Position, other.Size))
                 return true;
+
+            if (!movingExit.IsGhostExit && other.IsGhostExit &&
+                LevelParser.GhostStopsOverlapExit(other.GhostExit, edge, pos, movingExit.Size))
+                return true;
+
+            if (movingExit.IsGhostExit && !other.IsGhostExit)
+            {
+                for (int i = 1; i < movingExit.GhostExit.Count; i++)
+                {
+                    GhostExitStep step = movingExit.GhostExit[i];
+                    if (LevelParser.ExitsOverlap(step.Edge, step.Position, step.Size, other.Edge, other.Position, other.Size))
+                        return true;
+                }
+            }
         }
 
         return false;
+    }
+
+    public bool ValidateExits(out string error)
+    {
+        BuilderExit[] exits = GetComponentsInChildren<BuilderExit>(false);
+        for (int i = 0; i < exits.Length; i++)
+        {
+            BuilderExit exit = exits[i];
+            if (exit.IsGhostExit)
+            {
+                for (int s = 0; s < exit.GhostExit.Count; s++)
+                {
+                    GhostExitStep step = exit.GhostExit[s];
+                    if (!IsExitStepInBounds(step.Edge, step.Position, step.Size))
+                    {
+                        error = $"Ghost Exit {exit.ExitId} step [{s}] ({step.Edge}) is out of bounds.";
+                        return false;
+                    }
+                }
+            }
+            else if (!IsExitStepInBounds(exit.Edge, exit.Position, exit.Size))
+            {
+                error = $"Exit {exit.ExitId} ({exit.Edge}) is out of bounds.";
+                return false;
+            }
+
+            for (int j = i + 1; j < exits.Length; j++)
+            {
+                BuilderExit other = exits[j];
+                if (LevelParser.ExitsOverlap(exit.Edge, exit.Position, exit.Size, other.Edge, other.Position, other.Size))
+                {
+                    error = $"Exit {exit.ExitId} overlaps Exit {other.ExitId} on {exit.Edge}.";
+                    return false;
+                }
+
+                if (exit.IsGhostExit && !other.IsGhostExit &&
+                    LevelParser.GhostStopsOverlapExit(exit.GhostExit, other.Edge, other.Position, other.Size))
+                {
+                    error = $"Ghost Exit {exit.ExitId} overlaps normal Exit {other.ExitId} along its path.";
+                    return false;
+                }
+
+                if (other.IsGhostExit && !exit.IsGhostExit &&
+                    LevelParser.GhostStopsOverlapExit(other.GhostExit, exit.Edge, exit.Position, exit.Size))
+                {
+                    error = $"Ghost Exit {other.ExitId} overlaps normal Exit {exit.ExitId} along its path.";
+                    return false;
+                }
+            }
+        }
+
+        error = null;
+        return true;
+    }
+
+    private bool IsExitStepInBounds(GridEdge edge, int position, int size)
+    {
+        int edgeLength = (edge == GridEdge.Top || edge == GridEdge.Bottom) ? _width : _height;
+        return size > 0 && position >= 0 && position + size <= edgeLength;
     }
 
     public LevelData BuildLevelData()
@@ -236,7 +311,7 @@ public class LevelBuilder : MonoBehaviour
         ClearChildren();
 
         foreach (ExitData exit in level.Exits)
-            AddExit(exit.Id, exit.Edge, exit.Color, exit.Position, exit.Size);
+            AddExit(exit.Id, exit.Edge, exit.Color, exit.Position, exit.Size, exit.GhostExits);
 
         foreach (BlockData block in level.Blocks)
         {
@@ -271,7 +346,13 @@ public class LevelBuilder : MonoBehaviour
         return block;
     }
 
-    public BuilderExit AddExit(int? id = null, GridEdge edge = GridEdge.Bottom, BlockColor color = BlockColor.Red, int position = 0, int size = 1)
+    public BuilderExit AddExit(
+        int? id = null,
+        GridEdge edge = GridEdge.Bottom,
+        BlockColor color = BlockColor.Red,
+        int position = 0,
+        int size = 1,
+        IReadOnlyList<GhostExitStep> ghostExits = null)
     {
         int nextId = id ?? NextExitId();
         GameObject go = InstantiateElement(_builderExitCellPrefab, $"Exit_{nextId}_{edge}");
@@ -284,6 +365,13 @@ public class LevelBuilder : MonoBehaviour
         exit.Color = color;
         exit.Position = position;
         exit.Size = size;
+        exit.GhostExit = ghostExits != null ? new List<GhostExitStep>(ghostExits) : new List<GhostExitStep>();
+        if (exit.GhostExit.Count > 0)
+        {
+            exit.Edge = exit.GhostExit[0].Edge;
+            exit.Position = exit.GhostExit[0].Position;
+            exit.Size = exit.GhostExit[0].Size;
+        }
         exit.SyncTransformToBoard(_width, _height, _cellSize);
 
         RefreshVisuals();
@@ -304,6 +392,7 @@ public class LevelBuilder : MonoBehaviour
         BuilderExit[] exits = GetComponentsInChildren<BuilderExit>(false);
         RebuildBackground();
         RebuildWalls(exits);
+        RebuildGhostPreviews(exits);
         RefreshExits(exits);
         RefreshBlocks();
     }
@@ -317,6 +406,10 @@ public class LevelBuilder : MonoBehaviour
         Transform wallsRoot = transform.Find(WallsRootName);
         if (wallsRoot != null)
             wallsRoot.gameObject.SetActive(visible);
+
+        Transform ghostPreviewsRoot = transform.Find(GhostPreviewsRootName);
+        if (ghostPreviewsRoot != null)
+            ghostPreviewsRoot.gameObject.SetActive(visible);
 
         foreach (BuilderExit exit in GetComponentsInChildren<BuilderExit>(true))
             SetChildRenderersEnabled(exit.transform, visible);
@@ -389,6 +482,57 @@ public class LevelBuilder : MonoBehaviour
                     SpriteRenderer sr = wall.GetComponentInChildren<SpriteRenderer>();
                     if (sr != null)
                         sr.color = _colorCatalog.WallColor;
+                }
+            }
+        }
+    }
+
+    private void RebuildGhostPreviews(BuilderExit[] exits)
+    {
+        Transform previewsRoot = transform.Find(GhostPreviewsRootName);
+        if (previewsRoot == null)
+        {
+            previewsRoot = new GameObject(GhostPreviewsRootName).transform;
+            previewsRoot.SetParent(transform, false);
+        }
+
+        for (int i = previewsRoot.childCount - 1; i >= 0; i--)
+            DestroyChildObject(previewsRoot.GetChild(i).gameObject);
+
+        var occupiedCells = new HashSet<Vector2Int>();
+        for (int i = 0; i < exits.Length; i++)
+        {
+            BuilderExit exit = exits[i];
+            for (int s = 0; s < exit.Size; s++)
+                occupiedCells.Add(BoardView.BorderCellToGrid(exit.Edge, exit.Position + s, _width, _height));
+        }
+
+        SpriteRenderer template = _builderExitCellPrefab != null
+            ? _builderExitCellPrefab.GetComponentInChildren<SpriteRenderer>()
+            : null;
+
+        for (int i = 0; i < exits.Length; i++)
+        {
+            BuilderExit exit = exits[i];
+            if (!exit.IsGhostExit)
+                continue;
+
+            Color previewColor = BoardView.GetGhostPreviewColor(_colorCatalog, exit.Color);
+            for (int k = 0; k < exit.GhostExit.Count; k++)
+            {
+                GhostExitStep step = exit.GhostExit[k];
+                for (int s = 0; s < step.Size; s++)
+                {
+                    Vector2Int cell = BoardView.BorderCellToGrid(step.Edge, step.Position + s, _width, _height);
+                    if (!occupiedCells.Add(cell))
+                        continue;
+
+                    var previewGo = new GameObject($"GhostPreview_{exit.ExitId}_{cell.x}_{cell.y}");
+                    previewGo.transform.SetParent(previewsRoot, false);
+                    previewGo.transform.localPosition = new Vector3(cell.x * _cellSize, cell.y * _cellSize, 0f);
+                    SpriteRenderer previewSr = previewGo.AddComponent<SpriteRenderer>();
+                    ApplySpriteTemplate(previewSr, template, previewColor, 1);
+                    BoardView.ApplyCellSize(previewSr, _cellSize);
                 }
             }
         }

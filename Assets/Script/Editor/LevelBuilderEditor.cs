@@ -11,6 +11,9 @@ public class LevelBuilderEditor : Editor
         DrawDefaultInspector();
         var builder = (LevelBuilder)target;
 
+        if (!builder.ValidateExits(out string exitError))
+            EditorGUILayout.HelpBox(exitError, MessageType.Error);
+
         EditorGUILayout.Space(8);
         EditorGUILayout.BeginHorizontal();
         if (GUILayout.Button("Add Block"))

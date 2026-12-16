@@ -114,6 +114,21 @@ public class BoardState
         return exit != null;
     }
 
+    public bool AdvanceGhostExits()
+    {
+        if (Status != GameStatus.Playing)
+            return false;
+
+        bool anyMoved = false;
+        for (int i = 0; i < _exits.Count; i++)
+        {
+            if (_exits[i].AdvanceGhostStep())
+                anyMoved = true;
+        }
+
+        return anyMoved;
+    }
+
     public MoveResult TryMove(int blockId, MoveDirection direction, int requestedSteps = 1)
     {
         if (Status != GameStatus.Playing)

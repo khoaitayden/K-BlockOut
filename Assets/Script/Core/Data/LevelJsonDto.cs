@@ -15,6 +15,14 @@ public class LevelJsonDto
 }
 
 [Serializable]
+public class GhostExitJsonDto
+{
+    public string edge;
+    public int position;
+    public int size;
+}
+
+[Serializable]
 public class ExitJsonDto
 {
     public int exitId;
@@ -22,6 +30,7 @@ public class ExitJsonDto
     public string color;
     public int position;
     public int size;
+    public List<GhostExitJsonDto> ghostExit = new List<GhostExitJsonDto>();
 }
 
 [Serializable]

@@ -50,7 +50,7 @@ public class GameController : MonoBehaviour
             _cameraController.FocusOnBoard(_boardView, BoardState);
 
         if (_blocksDragController != null)
-            _blocksDragController.Bind(BoardState, _boardView, TryMoveBlock);
+            _blocksDragController.Bind(BoardState, _boardView, TryMoveBlock, HandleMoveCompleted);
 
         OnLevelLoaded?.Invoke(BoardState);
     }
@@ -91,5 +91,11 @@ public class GameController : MonoBehaviour
         }
 
         return result;
+    }
+
+    private void HandleMoveCompleted()
+    {
+        if (BoardState != null && BoardState.AdvanceGhostExits())
+            _boardView.RefreshExits(BoardState);
     }
 }
