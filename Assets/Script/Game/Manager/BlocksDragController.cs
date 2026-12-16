@@ -1,16 +1,17 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class BlocksDragController : MonoBehaviour
 {
-    [SerializeField] private float _stepThreshold = 0.55f;
-
     private BoardState _board;
     private BoardView _boardView;
     private Func<int, MoveDirection, int, MoveResult> _tryMove;
 
     private int _draggedBlockId = -1;
-    private Vector2 _dragOriginWorld;
+    private Vector2 _dragStartPointerWorld;
+    private Vector2Int _blockStartGrid;
+    private List<SnapTarget> _reachableTargets;
 
     private void Start()
     {
@@ -50,6 +51,7 @@ public class BlocksDragController : MonoBehaviour
         }
 
         _draggedBlockId = -1;
+        _reachableTargets = null;
     }
 
     private void HandleDragStart(Vector2 worldPos)
@@ -58,65 +60,53 @@ public class BlocksDragController : MonoBehaviour
             return;
 
         Vector2Int cell = _boardView.WorldToGrid(worldPos);
-        _draggedBlockId = _board.GetBlockIdAt(cell.x, cell.y);
-        _dragOriginWorld = worldPos;
+        int blockId = _board.GetBlockIdAt(cell.x, cell.y);
+        if (blockId == -1)
+            return;
+
+        BlockData block = _board.GetBlock(blockId);
+        if (block == null)
+            return;
+
+        _draggedBlockId = blockId;
+        _dragStartPointerWorld = worldPos;
+        _blockStartGrid = new Vector2Int(block.X, block.Y);
+        _reachableTargets = MathGrid.GetReachableTargets(_board, blockId);
     }
 
     private void HandleDrag(Vector2 worldPos)
     {
-        if (_draggedBlockId == -1 || _board == null || _board.Status != GameStatus.Playing)
+        if (_draggedBlockId == -1 || _board == null || _board.Status != GameStatus.Playing || _boardView == null)
             return;
 
-        BlockData block = _board.GetBlock(_draggedBlockId);
-        if (block == null)
-        {
-            _draggedBlockId = -1;
-            return;
-        }
-
-        Vector2 delta = worldPos - _dragOriginWorld;
-        bool horizontal = Mathf.Abs(delta.x) >= Mathf.Abs(delta.y);
-        float axisDelta = horizontal ? delta.x : delta.y;
-        MoveDirection dir = GetDirection(horizontal, axisDelta);
-
-        if (!CanSlide(_draggedBlockId, dir))
-        {
-            _dragOriginWorld = worldPos;
-            _boardView.SetBlockVisualOffset(_draggedBlockId, block.X, block.Y, Vector2.zero);
-            return;
-        }
-
-        float cellSize = _boardView.CellSize;
-        if (Mathf.Abs(axisDelta) >= cellSize * _stepThreshold)
-        {
-            MoveResult result = _tryMove(_draggedBlockId, dir, 1);
-            _dragOriginWorld = worldPos;
-
-            if (result.ExitedBoard)
-                _draggedBlockId = -1;
-
-            return;
-        }
-
-        float clamped = Mathf.Clamp(axisDelta, -cellSize * 0.5f, cellSize * 0.5f);
-        Vector2 offset = horizontal ? new Vector2(clamped, 0f) : new Vector2(0f, clamped);
-        _boardView.SetBlockVisualOffset(_draggedBlockId, block.X, block.Y, offset);
+        Vector2 worldDelta = worldPos - _dragStartPointerWorld;
+        _boardView.SetBlockVisualOffset(_draggedBlockId, _blockStartGrid.x, _blockStartGrid.y, worldDelta);
     }
 
     private void HandleDragEnd(Vector2 worldPos)
     {
+        if (_draggedBlockId == -1 || _board == null || _boardView == null || _tryMove == null)
+        {
+            ResetDrag();
+            return;
+        }
+
+        Vector2 worldDelta = worldPos - _dragStartPointerWorld;
+        float floatGridX = _blockStartGrid.x + worldDelta.x / _boardView.CellSize;
+        float floatGridY = _blockStartGrid.y + worldDelta.y / _boardView.CellSize;
+
+        SnapTarget target = MathGrid.FindClosestTarget(_reachableTargets, floatGridX, floatGridY);
+        if (target != null)
+        {
+            for (int i = 0; i < target.Path.Count; i++)
+            {
+                MoveStep step = target.Path[i];
+                MoveResult result = _tryMove(_draggedBlockId, step.Direction, step.Steps);
+                if (!result.IsValid || result.ExitedBoard)
+                    break;
+            }
+        }
+
         ResetDrag();
-    }
-
-    private bool CanSlide(int blockId, MoveDirection dir)
-    {
-        return _board.GetMaxInsideSteps(blockId, dir) > 0 || _board.CanExit(blockId, dir);
-    }
-
-    private static MoveDirection GetDirection(bool horizontal, float axisDelta)
-    {
-        return horizontal
-            ? (axisDelta >= 0f ? MoveDirection.Right : MoveDirection.Left)
-            : (axisDelta >= 0f ? MoveDirection.Up : MoveDirection.Down);
     }
 }
