@@ -1,7 +1,7 @@
 using System;
 
 [Serializable]
-public struct CellData :
+public struct CellData
 {
     public int X { get; set; }
     public int Y { get; set; }
