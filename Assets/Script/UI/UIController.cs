@@ -117,13 +117,22 @@ public class UIController : MonoBehaviour
         }
 
         if (_menuPanel.gameObject.activeSelf)
+        {
             CloseMenu();
+        }
         else
+        {
             _menuPanel.gameObject.SetActive(true);
+            if (_gameController != null)
+                _gameController.SetPaused(true);
+        }
     }
 
     public void CloseMenu()
     {
+        if (_gameController != null)
+            _gameController.SetPaused(false);
+
         if (_gameController != null && _gameController.BoardState != null)
             SyncToBoardState(_gameController.BoardState);
         else if (_menuPanel != null)

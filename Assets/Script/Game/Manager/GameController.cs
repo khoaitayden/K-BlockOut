@@ -10,6 +10,7 @@ public class GameController : MonoBehaviour
     [SerializeField] private int _startLevelIndex = 0;
 
     public BoardState BoardState { get; private set; }
+    public bool IsPaused { get; private set; }
     public bool HasNextLevel => _levelManager != null && _levelManager.HasNextLevel;
 
     public event Action<BoardState> OnLevelLoaded;
@@ -24,7 +25,7 @@ public class GameController : MonoBehaviour
 
     private void Update()
     {
-        if (BoardState == null || BoardState.Status != GameStatus.Playing)
+        if (IsPaused || BoardState == null || BoardState.Status != GameStatus.Playing)
             return;
 
         GameStatus status = BoardState.TickTimer(Time.deltaTime);
@@ -40,6 +41,7 @@ public class GameController : MonoBehaviour
 
     public void LoadLevel(int index)
     {
+        SetPaused(false);
         LevelData levelData = _levelManager.LoadLevel(index);
         BoardState = new BoardState(levelData);
         _boardView.Render(BoardState);
@@ -51,6 +53,13 @@ public class GameController : MonoBehaviour
             _blocksDragController.Bind(BoardState, _boardView, TryMoveBlock);
 
         OnLevelLoaded?.Invoke(BoardState);
+    }
+
+    public void SetPaused(bool paused)
+    {
+        IsPaused = paused;
+        if (_blocksDragController != null)
+            _blocksDragController.SetInputEnabled(!paused);
     }
 
     public void RestartLevel()

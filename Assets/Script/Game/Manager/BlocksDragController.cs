@@ -12,6 +12,7 @@ public class BlocksDragController : MonoBehaviour
     private Vector2 _dragStartPointerWorld;
     private Vector2Int _blockStartGrid;
     private List<SnapTarget> _reachableTargets;
+    private bool _inputEnabled = true;
 
     private void Start()
     {
@@ -41,6 +42,13 @@ public class BlocksDragController : MonoBehaviour
         _tryMove = tryMove;
     }
 
+    public void SetInputEnabled(bool isEnabled)
+    {
+        _inputEnabled = isEnabled;
+        if (!isEnabled)
+            ResetDrag();
+    }
+
     public void ResetDrag()
     {
         if (_draggedBlockId != -1 && _board != null && _boardView != null)
@@ -56,7 +64,7 @@ public class BlocksDragController : MonoBehaviour
 
     private void HandleDragStart(Vector2 worldPos)
     {
-        if (_board == null || _board.Status != GameStatus.Playing || _boardView == null)
+        if (!_inputEnabled || _board == null || _board.Status != GameStatus.Playing || _boardView == null)
             return;
 
         Vector2Int cell = _boardView.WorldToGrid(worldPos);
