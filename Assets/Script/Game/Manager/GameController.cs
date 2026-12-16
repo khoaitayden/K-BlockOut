@@ -5,6 +5,7 @@ public class GameController : MonoBehaviour
     [SerializeField] private LevelManager _levelManager;
     [SerializeField] private BoardView _boardView;
     [SerializeField] private BlocksDragController _blocksDragController;
+    [SerializeField] private CameraController _cameraController;
     [SerializeField] private int _startLevelIndex = 0;
 
     public BoardState BoardState { get; private set; }
@@ -35,6 +36,9 @@ public class GameController : MonoBehaviour
         LevelData levelData = _levelManager.LoadLevel(index);
         BoardState = new BoardState(levelData);
         _boardView.Render(BoardState);
+
+        if (_cameraController != null)
+            _cameraController.FocusOnBoard(_boardView, BoardState);
 
         if (_blocksDragController != null)
             _blocksDragController.Bind(BoardState, _boardView, TryMoveBlock);

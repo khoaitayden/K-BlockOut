@@ -66,6 +66,26 @@ public class BoardView : MonoBehaviour
             blockRoot.localPosition = GridToLocal(gridX, gridY) + transform.InverseTransformVector(worldOffset);
     }
 
+    public Bounds GetWorldBounds(BoardState board)
+    {
+        if (board == null)
+            return new Bounds(transform.position, Vector3.zero);
+
+        Vector3 localCenter = new Vector3(
+            (board.Width - 1) * 0.5f * _cellSize,
+            (board.Height - 1) * 0.5f * _cellSize,
+            0f);
+        Vector3 worldCenter = transform.TransformPoint(localCenter);
+
+        Vector3 lossyScale = transform.lossyScale;
+        Vector3 worldSize = new Vector3(
+            (board.Width + 2) * _cellSize * Mathf.Abs(lossyScale.x),
+            (board.Height + 2) * _cellSize * Mathf.Abs(lossyScale.y),
+            0f);
+
+        return new Bounds(worldCenter, worldSize);
+    }
+
     private void SpawnBorder(BoardState board)
     {
         for (int y = -1; y <= board.Height; y++)
