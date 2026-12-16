@@ -2463,6 +2463,7 @@ MonoBehaviour:
   _backgroundCellPrefab: {fileID: 1000000000000000001, guid: f4a8c2e19b374d058c1a6e92d4f07b31, type: 3}
   _colorCatalog: {fileID: 11400000, guid: dca7f1e5617425df2bce7561bbb0e8f7, type: 2}
   _cellSize: 1
+  _blockOutlineThickness: 0.05
 --- !u!4 &1125342775
 Transform:
   m_ObjectHideFlags: 0
