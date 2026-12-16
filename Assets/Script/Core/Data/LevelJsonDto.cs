@@ -8,6 +8,7 @@ public class LevelJsonDto
 
     public int width;
     public int height;
+    public float timeLimitSeconds;
 
     public List<ExitJsonDto> exits = new List<ExitJsonDto>();
     public List<BlockJsonDto> blocks = new List<BlockJsonDto>();
@@ -24,14 +25,22 @@ public class ExitJsonDto
 }
 
 [Serializable]
+public class CellJsonDto
+{
+    public int x;
+    public int y;
+}
+
+[Serializable]
 public class BlockJsonDto
 {
     public int blockId;
-    public string color;    
+    public string color;
     public int x;
     public int y;
     //Bottom left
 
     public int width;
     public int height;
+    public List<CellJsonDto> cells = new List<CellJsonDto>();
 }

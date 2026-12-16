@@ -8,7 +8,7 @@ public class LevelData
 
     public int Width { get; set; }
     public int Height { get; set; }
-
+    public float TimeLimitSeconds { get; set; }
 
     public List<ExitData> Exits { get; set; } = new List<ExitData>();
     public List<BlockData> Blocks { get; set; } = new List<BlockData>();
@@ -20,6 +20,7 @@ public class LevelData
             LevelNumber = LevelNumber,
             Width = Width,
             Height = Height,
+            TimeLimitSeconds = TimeLimitSeconds,
             Exits = new List<ExitData>(Exits.Count),
             Blocks = new List<BlockData>(Blocks.Count)
         };
