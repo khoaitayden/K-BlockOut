@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class GameController : MonoBehaviour
@@ -9,6 +10,10 @@ public class GameController : MonoBehaviour
     [SerializeField] private int _startLevelIndex = 0;
 
     public BoardState BoardState { get; private set; }
+
+    public event Action<BoardState> OnLevelLoaded;
+    public event Action OnGameWon;
+    public event Action OnGameLost;
 
     private void Start()
     {
@@ -27,6 +32,7 @@ public class GameController : MonoBehaviour
             if (_blocksDragController != null)
                 _blocksDragController.ResetDrag();
 
+            OnGameLost?.Invoke();
             Debug.Log("Level Lost: Time expired!");
         }
     }
@@ -42,6 +48,8 @@ public class GameController : MonoBehaviour
 
         if (_blocksDragController != null)
             _blocksDragController.Bind(BoardState, _boardView, TryMoveBlock);
+
+        OnLevelLoaded?.Invoke(BoardState);
     }
 
     public void RestartLevel()
@@ -68,6 +76,7 @@ public class GameController : MonoBehaviour
             if (_blocksDragController != null)
                 _blocksDragController.ResetDrag();
 
+            OnGameWon?.Invoke();
             Debug.Log("Level Won!");
         }
 
