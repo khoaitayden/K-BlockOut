@@ -28,7 +28,6 @@ public class ExitData
 
     public List<GhostExitStep> GhostExits { get; set; } = new List<GhostExitStep>();
     public int GhostIndex { get; set; }
-    public int GhostDirection { get; set; } = 1;
 
     public int EndPosition => Position + Size - 1;
     public bool IsGhostExit => GhostExits != null && GhostExits.Count > 1;
@@ -42,8 +41,7 @@ public class ExitData
         int position,
         int size,
         IEnumerable<GhostExitStep> ghostExits = null,
-        int ghostIndex = 0,
-        int ghostDirection = 1)
+        int ghostIndex = 0)
     {
         Id = id;
         Edge = edge;
@@ -57,19 +55,17 @@ public class ExitData
         if (GhostExits.Count > 0)
         {
             GhostIndex = Math.Clamp(ghostIndex, 0, GhostExits.Count - 1);
-            GhostDirection = ghostDirection < 0 ? -1 : 1;
             ApplyGhostStep(GhostExits[GhostIndex]);
         }
         else
         {
             GhostIndex = 0;
-            GhostDirection = 1;
         }
     }
 
     public ExitData Clone()
     {
-        return new ExitData(Id, Edge, Color, Position, Size, GhostExits, GhostIndex, GhostDirection);
+        return new ExitData(Id, Edge, Color, Position, Size, GhostExits, GhostIndex);
     }
 
     public bool AdvanceGhostStep()
@@ -77,19 +73,7 @@ public class ExitData
         if (!IsGhostExit)
             return false;
 
-        int next = GhostIndex + GhostDirection;
-        if (next >= GhostExits.Count)
-        {
-            GhostDirection = -1;
-            next = GhostExits.Count - 2;
-        }
-        else if (next < 0)
-        {
-            GhostDirection = 1;
-            next = 1;
-        }
-
-        GhostIndex = next;
+        GhostIndex = (GhostIndex + 1) % GhostExits.Count;
         ApplyGhostStep(GhostExits[GhostIndex]);
         return true;
     }

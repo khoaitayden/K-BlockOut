@@ -12,6 +12,11 @@ public class BoardView : MonoBehaviour
     [SerializeField] private float _cellSize = 1f;
     [SerializeField] private float _blockOutlineThickness = 0.06f;
 
+    [Header("Ghost Exit Next Pulse")]
+    [SerializeField] private float _ghostNextPulseSpeed = 3f;
+    [SerializeField] private float _ghostNextPulseScale = 0.08f;
+    [SerializeField] private float _ghostNextPulseAlpha = 0.2f;
+
     public float CellSize => _cellSize;
 
     private static readonly Vector2Int[] CardinalDirs =
@@ -22,9 +27,42 @@ public class BoardView : MonoBehaviour
         Vector2Int.right
     };
 
+    private struct PulseTarget
+    {
+        public Transform Transform;
+        public Vector3 BaseScale;
+        public SpriteRenderer Renderer;
+        public Color BaseColor;
+    }
+
     private readonly Dictionary<int, Transform> _blockRoots = new Dictionary<int, Transform>();
     private readonly Dictionary<Vector2Int, GameObject> _wallCells = new Dictionary<Vector2Int, GameObject>();
+    private readonly List<PulseTarget> _nextGhostPreviews = new List<PulseTarget>();
     private Transform _exitsRoot;
+
+    private void Update()
+    {
+        if (_nextGhostPreviews.Count == 0)
+            return;
+
+        float t = 0.5f + 0.5f * Mathf.Sin(Time.time * _ghostNextPulseSpeed);
+        float scaleMult = 1f + _ghostNextPulseScale * t;
+
+        for (int i = 0; i < _nextGhostPreviews.Count; i++)
+        {
+            PulseTarget target = _nextGhostPreviews[i];
+            if (target.Transform == null)
+                continue;
+
+            target.Transform.localScale = target.BaseScale * scaleMult;
+            if (target.Renderer != null && _ghostNextPulseAlpha != 0f)
+            {
+                Color c = target.BaseColor;
+                c.a = Mathf.Clamp01(target.BaseColor.a + _ghostNextPulseAlpha * t);
+                target.Renderer.color = c;
+            }
+        }
+    }
 
     public void Render(BoardState board)
     {
@@ -61,6 +99,7 @@ public class BoardView : MonoBehaviour
     {
         _blockRoots.Clear();
         _wallCells.Clear();
+        _nextGhostPreviews.Clear();
         _exitsRoot = null;
 
         for (int i = transform.childCount - 1; i >= 0; i--)
@@ -150,6 +189,8 @@ public class BoardView : MonoBehaviour
         if (board == null || _exitsRoot == null)
             return;
 
+        _nextGhostPreviews.Clear();
+
         for (int i = _exitsRoot.childCount - 1; i >= 0; i--)
             Destroy(_exitsRoot.GetChild(i).gameObject);
 
@@ -183,17 +224,45 @@ public class BoardView : MonoBehaviour
                 continue;
 
             Color previewColor = GetGhostPreviewColor(_colorCatalog, exit.Color);
+            int nextIndex = (exit.GhostIndex + 1) % exit.GhostExits.Count;
+
+            SpawnGhostPreviewStep(board, exitPrefab, exit.Id, exit.GhostExits[nextIndex], previewColor, occupiedCells, isNext: true);
+
             for (int k = 0; k < exit.GhostExits.Count; k++)
             {
-                GhostExitStep step = exit.GhostExits[k];
-                for (int s = 0; s < step.Size; s++)
-                {
-                    Vector2Int cell = BorderCellToGrid(step.Edge, step.Position + s, board.Width, board.Height);
-                    if (!occupiedCells.Add(cell))
-                        continue;
+                if (k == nextIndex)
+                    continue;
 
-                    SpawnCell(exitPrefab, _exitsRoot, GridToLocal(cell.x, cell.y), previewColor, 1, $"GhostPreview_{exit.Id}_{cell.x}_{cell.y}");
-                }
+                SpawnGhostPreviewStep(board, exitPrefab, exit.Id, exit.GhostExits[k], previewColor, occupiedCells, isNext: false);
+            }
+        }
+    }
+
+    private void SpawnGhostPreviewStep(
+        BoardState board,
+        GameObject exitPrefab,
+        int exitId,
+        GhostExitStep step,
+        Color previewColor,
+        HashSet<Vector2Int> occupiedCells,
+        bool isNext)
+    {
+        for (int s = 0; s < step.Size; s++)
+        {
+            Vector2Int cell = BorderCellToGrid(step.Edge, step.Position + s, board.Width, board.Height);
+            if (!occupiedCells.Add(cell))
+                continue;
+
+            GameObject preview = SpawnCell(exitPrefab, _exitsRoot, GridToLocal(cell.x, cell.y), previewColor, 1, $"GhostPreview_{exitId}_{cell.x}_{cell.y}");
+            if (isNext && preview != null)
+            {
+                _nextGhostPreviews.Add(new PulseTarget
+                {
+                    Transform = preview.transform,
+                    BaseScale = preview.transform.localScale,
+                    Renderer = preview.GetComponentInChildren<SpriteRenderer>(),
+                    BaseColor = previewColor
+                });
             }
         }
     }
