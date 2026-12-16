@@ -4,6 +4,7 @@ public class GameController : MonoBehaviour
 {
     [SerializeField] private LevelManager _levelManager;
     [SerializeField] private BoardView _boardView;
+    [SerializeField] private BlocksDragController _blocksDragController;
     [SerializeField] private int _startLevelIndex = 0;
 
     public BoardState BoardState { get; private set; }
@@ -21,7 +22,12 @@ public class GameController : MonoBehaviour
 
         GameStatus status = BoardState.TickTimer(Time.deltaTime);
         if (status == GameStatus.Lost)
+        {
+            if (_blocksDragController != null)
+                _blocksDragController.ResetDrag();
+
             Debug.Log("Level Lost: Time expired!");
+        }
     }
 
     public void LoadLevel(int index)
@@ -29,6 +35,9 @@ public class GameController : MonoBehaviour
         LevelData levelData = _levelManager.LoadLevel(index);
         BoardState = new BoardState(levelData);
         _boardView.Render(BoardState);
+
+        if (_blocksDragController != null)
+            _blocksDragController.Bind(BoardState, _boardView, TryMoveBlock);
     }
 
     public void RestartLevel()
@@ -51,7 +60,12 @@ public class GameController : MonoBehaviour
         _boardView.ApplyMove(result);
 
         if (result.ResultingStatus == GameStatus.Won)
+        {
+            if (_blocksDragController != null)
+                _blocksDragController.ResetDrag();
+
             Debug.Log("Level Won!");
+        }
 
         return result;
     }

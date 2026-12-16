@@ -8,6 +8,8 @@ public class BoardView : MonoBehaviour
     [SerializeField] private ColorCatalog _colorCatalog;
     [SerializeField] private float _cellSize = 1f;
 
+    public float CellSize => _cellSize;
+
     private readonly Dictionary<int, Transform> _blockRoots = new Dictionary<int, Transform>();
 
     public void Render(BoardState board)
@@ -19,7 +21,6 @@ public class BoardView : MonoBehaviour
 
         SpawnBorder(board);
         SpawnBlocks(board.Blocks);
-        CenterCamera(board.Width, board.Height);
     }
 
     public void ApplyMove(MoveResult result)
@@ -49,6 +50,20 @@ public class BoardView : MonoBehaviour
         {
             Destroy(transform.GetChild(i).gameObject);
         }
+    }
+
+    public Vector2Int WorldToGrid(Vector2 worldPos)
+    {
+        Vector3 local = transform.InverseTransformPoint(worldPos);
+        return new Vector2Int(
+            Mathf.RoundToInt(local.x / _cellSize),
+            Mathf.RoundToInt(local.y / _cellSize));
+    }
+
+    public void SetBlockVisualOffset(int blockId, int gridX, int gridY, Vector2 worldOffset)
+    {
+        if (_blockRoots.TryGetValue(blockId, out Transform blockRoot))
+            blockRoot.localPosition = GridToLocal(gridX, gridY) + transform.InverseTransformVector(worldOffset);
     }
 
     private void SpawnBorder(BoardState board)
@@ -134,21 +149,6 @@ public class BoardView : MonoBehaviour
         }
 
         return null;
-    }
-
-    private void CenterCamera(int width, int height)
-    {
-        Camera cam = Camera.main;
-        if (cam == null || !cam.orthographic)
-            return;
-
-        Vector3 localCenter = new Vector3((width - 1) * 0.5f * _cellSize, (height - 1) * 0.5f * _cellSize, 0f);
-        Vector3 worldCenter = transform.TransformPoint(localCenter);
-        cam.transform.position = new Vector3(worldCenter.x, worldCenter.y, cam.transform.position.z);
-
-        float verticalSize = (height + 2) * _cellSize * 0.5f + 0.5f;
-        float horizontalSize = ((width + 2) * _cellSize * 0.5f + 0.5f) / Mathf.Max(cam.aspect, 0.01f);
-        cam.orthographicSize = Mathf.Max(verticalSize, horizontalSize);
     }
 
     private Vector3 GridToLocal(int x, int y)
