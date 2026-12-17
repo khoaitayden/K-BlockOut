@@ -6,7 +6,7 @@ public class BlockData
 {
     public int Id { get; set; }
     public BlockColor Color { get; set; }
-    public int KeyBlockId { get; set; }
+    public List<int> KeyBlockIds { get; set; } = new List<int>();
     public int X { get; set; }
     public int Y { get; set; }
 
@@ -20,11 +20,11 @@ public class BlockData
 
     public BlockData() { }
 
-    public BlockData(int id, BlockColor color, int x, int y, int width, int height, int keyBlockId = 0)
+    public BlockData(int id, BlockColor color, int x, int y, int width, int height, IEnumerable<int> keyBlockIds = null)
     {
         Id = id;
         Color = color;
-        KeyBlockId = keyBlockId;
+        SetKeyBlockIds(keyBlockIds);
         X = x;
         Y = y;
         Width = width;
@@ -40,14 +40,27 @@ public class BlockData
         }
     }
 
-    public BlockData(int id, BlockColor color, int x, int y, IEnumerable<CellData> cells, int keyBlockId = 0)
+    public BlockData(int id, BlockColor color, int x, int y, IEnumerable<CellData> cells, IEnumerable<int> keyBlockIds = null)
     {
         Id = id;
         Color = color;
-        KeyBlockId = keyBlockId;
+        SetKeyBlockIds(keyBlockIds);
         X = x;
         Y = y;
         SetCells(cells);
+    }
+
+    public void SetKeyBlockIds(IEnumerable<int> keyBlockIds)
+    {
+        KeyBlockIds = new List<int>();
+        if (keyBlockIds == null)
+            return;
+
+        foreach (int keyId in keyBlockIds)
+        {
+            if (keyId > 0 && !KeyBlockIds.Contains(keyId))
+                KeyBlockIds.Add(keyId);
+        }
     }
 
     public void SetCells(IEnumerable<CellData> cells)
@@ -101,7 +114,7 @@ public class BlockData
         {
             Id = Id,
             Color = Color,
-            KeyBlockId = KeyBlockId,
+            KeyBlockIds = KeyBlockIds != null ? new List<int>(KeyBlockIds) : new List<int>(),
             X = X,
             Y = Y,
             Width = Width,

@@ -103,14 +103,28 @@ public class BoardState
 
     private bool IsBlockLocked(BlockData block)
     {
-        return block != null && block.KeyBlockId > 0 && GetBlock(block.KeyBlockId) != null;
+        if (block == null || block.KeyBlockIds == null || block.KeyBlockIds.Count == 0)
+            return false;
+
+        for (int i = 0; i < block.KeyBlockIds.Count; i++)
+        {
+            int keyId = block.KeyBlockIds[i];
+            if (keyId > 0 && GetBlock(keyId) != null)
+                return true;
+        }
+
+        return false;
     }
 
     public bool IsKeyBlock(int blockId)
     {
+        if (blockId <= 0)
+            return false;
+
         for (int i = 0; i < _blocks.Count; i++)
         {
-            if (_blocks[i].KeyBlockId == blockId)
+            List<int> keys = _blocks[i].KeyBlockIds;
+            if (keys != null && keys.Contains(blockId))
                 return true;
         }
         return false;

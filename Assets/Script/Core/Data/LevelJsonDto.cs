@@ -46,6 +46,7 @@ public class BlockJsonDto
     public int blockId;
     public string color;
     public int keyBlockId;
+    public List<int> keyBlockIds = new List<int>();
     public int x;
     public int y;
     //Bottom left

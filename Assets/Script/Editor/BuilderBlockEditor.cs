@@ -14,8 +14,11 @@ public class BuilderBlockEditor : Editor
 
         if (builder != null)
         {
-            if (block.KeyBlockId > 0)
-                EditorGUILayout.HelpBox($"Locked until Key Block #{block.KeyBlockId} is dragged out.", MessageType.Info);
+            System.Collections.Generic.List<int> validKeys = block.GetValidKeyBlockIds();
+            if (validKeys.Count == 1)
+                EditorGUILayout.HelpBox($"Locked until Key Block #{validKeys[0]} is dragged out.", MessageType.Info);
+            else if (validKeys.Count > 1)
+                EditorGUILayout.HelpBox($"Locked until all Key Blocks ({string.Join(", ", validKeys.ConvertAll(id => "#" + id))}) are dragged out.", MessageType.Info);
 
             if (!builder.ValidateBlocks(out string blockError))
                 EditorGUILayout.HelpBox(blockError, MessageType.Error);
