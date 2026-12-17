@@ -1,8 +1,8 @@
 {
-    "levelName": "Confuse (4.5)",
+    "levelName": "Confuse (4.2)",
     "width": 5,
     "height": 5,
-    "timeLimitSeconds": 0,
+    "timeLimitSeconds": 133.0,
     "exits": [
         {
             "exitId": 1,

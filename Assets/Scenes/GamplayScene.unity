@@ -370,6 +370,7 @@ MonoBehaviour:
   - {fileID: 4900000, guid: d9a3afed2a47a7721b676d133f051d01, type: 3}
   - {fileID: 4900000, guid: 723f28eddf219a50d86b750363f44605, type: 3}
   - {fileID: 4900000, guid: faf4081cd3c84f8cb82a3e70c6ea26e9, type: 3}
+  - {fileID: 4900000, guid: dab26a2e0bc94050780c9fea7af2dca6, type: 3}
   - {fileID: 4900000, guid: 3353836bc7e3a53948ebaffb75a2536b, type: 3}
 --- !u!4 &149888683
 Transform:
@@ -3697,6 +3698,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 41912a31fcb7a443da35035271da26e6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIWinPanel
+  _timeFinishedText: {fileID: 1114671917}
   _nextLevelButton: {fileID: 2127945648}
   _replayButton: {fileID: 869870863}
 --- !u!114 &1617815863

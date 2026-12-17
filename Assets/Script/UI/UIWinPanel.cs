@@ -1,8 +1,10 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 public class UIWinPanel : MonoBehaviour
 {
+    [SerializeField] private TMP_Text _timeFinishedText;
     [SerializeField] private Button _nextLevelButton;
     [SerializeField] private Button _replayButton;
 
@@ -31,6 +33,17 @@ public class UIWinPanel : MonoBehaviour
     {
         if (_nextLevelButton != null)
             _nextLevelButton.gameObject.SetActive(visible);
+    }
+
+    public void SetTimeFinished(float elapsedSeconds)
+    {
+        if (_timeFinishedText == null)
+            return;
+
+        int totalSeconds = Mathf.FloorToInt(Mathf.Max(0f, elapsedSeconds));
+        int minutes = totalSeconds / 60;
+        int seconds = totalSeconds % 60;
+        _timeFinishedText.text = $"Time: {minutes:00}:{seconds:00}";
     }
 
     private void HandleNextLevelClicked() => OnNextLevelClicked?.Invoke();

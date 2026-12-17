@@ -99,7 +99,11 @@ public class UIController : MonoBehaviour
     public void ShowWin()
     {
         if (_winPanel != null)
+        {
             _winPanel.SetNextLevelVisible(_gameController != null && _gameController.HasNextLevel);
+            if (_gameController != null && _gameController.BoardState != null)
+                _winPanel.SetTimeFinished(_gameController.BoardState.ElapsedTime);
+        }
 
         SetPanels(hud: false, win: true, lose: false, menu: false);
     }

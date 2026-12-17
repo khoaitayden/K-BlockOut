@@ -13,6 +13,7 @@ public class BoardState
     public float TimeLimitSeconds { get; }
     public bool HasTimeLimit => TimeLimitSeconds > 0f;
     public float RemainingTime { get; private set; }
+    public float ElapsedTime { get; private set; }
     public GameStatus Status { get; private set; }
 
     public IReadOnlyList<BlockData> Blocks => _blocks;
@@ -59,6 +60,7 @@ public class BoardState
         });
 
         copy.RemainingTime = RemainingTime;
+        copy.ElapsedTime = ElapsedTime;
         copy.Status = Status;
         return copy;
     }
@@ -83,7 +85,13 @@ public class BoardState
 
     public GameStatus TickTimer(float deltaTime)
     {
-        if (Status != GameStatus.Playing || !HasTimeLimit)
+        if (Status != GameStatus.Playing)
+            return Status;
+
+        if (deltaTime > 0f)
+            ElapsedTime += deltaTime;
+
+        if (!HasTimeLimit)
             return Status;
 
         RemainingTime -= deltaTime;
