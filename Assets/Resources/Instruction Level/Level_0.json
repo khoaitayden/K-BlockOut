@@ -1,0 +1,64 @@
+{
+    "levelNumber": 2,
+    "width": 4,
+    "height": 4,
+    "timeLimitSeconds": 0.0,
+    "exits": [
+        {
+            "exitId": 1,
+            "edge": "Bottom",
+            "color": "Red",
+            "position": 1,
+            "size": 2,
+            "ghostExit": []
+        },
+        {
+            "exitId": 2,
+            "edge": "Right",
+            "color": "Blue",
+            "position": 2,
+            "size": 1,
+            "ghostExit": []
+        }
+    ],
+    "blocks": [
+        {
+            "blockId": 1,
+            "color": "Red",
+            "keyBlockId": 0,
+            "x": 1,
+            "y": 3,
+            "width": 2,
+            "height": 1,
+            "cells": [
+                {
+                    "x": 0,
+                    "y": 0
+                },
+                {
+                    "x": 1,
+                    "y": 0
+                }
+            ]
+        },
+        {
+            "blockId": 2,
+            "color": "Blue",
+            "keyBlockId": 0,
+            "x": 1,
+            "y": 2,
+            "width": 2,
+            "height": 1,
+            "cells": [
+                {
+                    "x": 0,
+                    "y": 0
+                },
+                {
+                    "x": 1,
+                    "y": 0
+                }
+            ]
+        }
+    ]
+}

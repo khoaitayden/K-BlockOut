@@ -11,6 +11,9 @@ public class LevelBuilderEditor : Editor
         DrawDefaultInspector();
         var builder = (LevelBuilder)target;
 
+        if (!builder.HasTimeLimit)
+            EditorGUILayout.HelpBox("No time limit (Time Limit Seconds <= 0).", MessageType.Info);
+
         if (!builder.ValidateExits(out string exitError))
             EditorGUILayout.HelpBox(exitError, MessageType.Error);
 

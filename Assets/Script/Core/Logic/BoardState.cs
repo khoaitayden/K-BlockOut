@@ -11,6 +11,7 @@ public class BoardState
     public int Width { get; }
     public int Height { get; }
     public float TimeLimitSeconds { get; }
+    public bool HasTimeLimit => TimeLimitSeconds > 0f;
     public float RemainingTime { get; private set; }
     public GameStatus Status { get; private set; }
 
@@ -26,7 +27,7 @@ public class BoardState
         Width = levelData.Width;
         Height = levelData.Height;
         TimeLimitSeconds = levelData.TimeLimitSeconds;
-        RemainingTime = levelData.TimeLimitSeconds;
+        RemainingTime = HasTimeLimit ? levelData.TimeLimitSeconds : 0f;
 
         _grid = new BlockData[Width, Height];
         _exits = new List<ExitData>(levelData.Exits.Count);
@@ -82,7 +83,7 @@ public class BoardState
 
     public GameStatus TickTimer(float deltaTime)
     {
-        if (Status != GameStatus.Playing || TimeLimitSeconds <= 0f)
+        if (Status != GameStatus.Playing || !HasTimeLimit)
             return Status;
 
         RemainingTime -= deltaTime;

@@ -9,6 +9,7 @@ public class LevelData
     public int Width { get; set; }
     public int Height { get; set; }
     public float TimeLimitSeconds { get; set; }
+    public bool HasTimeLimit => TimeLimitSeconds > 0f;
 
     public List<ExitData> Exits { get; set; } = new List<ExitData>();
     public List<BlockData> Blocks { get; set; } = new List<BlockData>();

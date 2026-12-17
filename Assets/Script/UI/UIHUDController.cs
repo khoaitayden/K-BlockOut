@@ -38,6 +38,12 @@ public class UIHUDController : MonoBehaviour
             _levelText.text = $"Level {levelNumber}";
     }
 
+    public void SetTimerVisible(bool visible)
+    {
+        if (_timerText != null)
+            _timerText.gameObject.SetActive(visible);
+    }
+
     public void SetTimer(float remainingSeconds)
     {
         if (_timerText == null)

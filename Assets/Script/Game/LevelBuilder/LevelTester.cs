@@ -33,7 +33,7 @@ public class LevelTester : MonoBehaviour
 
     private void Update()
     {
-        if (!_useTimer || _boardState == null || _boardState.Status != GameStatus.Playing)
+        if (!_useTimer || _boardState == null || !_boardState.HasTimeLimit || _boardState.Status != GameStatus.Playing)
             return;
 
         GameStatus status = _boardState.TickTimer(Time.deltaTime);
@@ -84,8 +84,9 @@ public class LevelTester : MonoBehaviour
         if (_timerText == null)
             return;
 
-        _timerText.gameObject.SetActive(_useTimer);
-        if (_useTimer)
+        bool showTimer = _useTimer && (_boardState == null || _boardState.HasTimeLimit);
+        _timerText.gameObject.SetActive(showTimer);
+        if (showTimer)
             UpdateTimerDisplay();
     }
 

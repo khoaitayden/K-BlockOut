@@ -36,6 +36,7 @@ public class LevelBuilder : MonoBehaviour
 
     public int LevelNumber => _levelNumber;
     public float CellSize => _cellSize;
+    public bool HasTimeLimit => _timeLimitSeconds > 0f;
     public bool HasBlocks => GetComponentInChildren<BuilderBlock>(false) != null;
     public TextAsset CurrentLevelJson
     {
@@ -76,7 +77,6 @@ public class LevelBuilder : MonoBehaviour
     {
         _width = Mathf.Max(1, _width);
         _height = Mathf.Max(1, _height);
-        _timeLimitSeconds = Mathf.Max(1f, _timeLimitSeconds);
         _cellSize = Mathf.Max(0.1f, _cellSize);
 
 #if UNITY_EDITOR

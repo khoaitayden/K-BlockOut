@@ -2,7 +2,7 @@
     "levelNumber": 2,
     "width": 4,
     "height": 5,
-    "timeLimitSeconds": 75.0,
+    "timeLimitSeconds": 0.0,
     "exits": [],
     "blocks": []
 }

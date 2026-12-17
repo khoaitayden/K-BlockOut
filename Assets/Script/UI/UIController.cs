@@ -87,7 +87,8 @@ public class UIController : MonoBehaviour
         if (_hudController == null || _gameController == null || _gameController.BoardState == null)
             return;
 
-        _hudController.SetTimer(_gameController.BoardState.RemainingTime);
+        if (_gameController.BoardState.HasTimeLimit)
+            _hudController.SetTimer(_gameController.BoardState.RemainingTime);
     }
 
     public void ShowHUD()
@@ -144,8 +145,10 @@ public class UIController : MonoBehaviour
         if (_hudController != null)
         {
             _hudController.SetLevel(board.LevelNumber);
+            _hudController.SetTimerVisible(board.HasTimeLimit);
             _hudController.ResetTimerDisplay();
-            _hudController.SetTimer(board.RemainingTime);
+            if (board.HasTimeLimit)
+                _hudController.SetTimer(board.RemainingTime);
         }
 
         ShowHUD();
@@ -181,7 +184,9 @@ public class UIController : MonoBehaviour
         if (_hudController != null)
         {
             _hudController.SetLevel(board.LevelNumber);
-            _hudController.SetTimer(board.RemainingTime);
+            _hudController.SetTimerVisible(board.HasTimeLimit);
+            if (board.HasTimeLimit)
+                _hudController.SetTimer(board.RemainingTime);
         }
 
         switch (board.Status)
