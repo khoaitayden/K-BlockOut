@@ -16,6 +16,7 @@ public class BoardView : MonoBehaviour
     [SerializeField] private float _ghostNextPulseSpeed = 3f;
     [SerializeField] private float _ghostNextPulseScale = 0.08f;
     [SerializeField] private float _ghostNextPulseAlpha = 0.2f;
+    [SerializeField, Range(0f, 1f)] private float _ghostOverlapPeakAlpha = 0.85f;
 
     [Header("Key & Lock")]
     [SerializeField] private Sprite _keyIconSprite;
@@ -38,6 +39,7 @@ public class BoardView : MonoBehaviour
         public Vector3 BaseScale;
         public SpriteRenderer Renderer;
         public Color BaseColor;
+        public bool OverlapsActiveExit;
     }
 
     private readonly Dictionary<int, Transform> _blockRoots = new Dictionary<int, Transform>();
@@ -48,10 +50,17 @@ public class BoardView : MonoBehaviour
 
     private void Update()
     {
+        UpdateGhostPreviewPulse();
+    }
+
+    private void UpdateGhostPreviewPulse()
+    {
         if (_nextGhostPreviews.Count == 0)
             return;
 
-        float t = 0.5f + 0.5f * Mathf.Sin(Time.time * _ghostNextPulseSpeed);
+        float sin = Mathf.Sin(Time.time * _ghostNextPulseSpeed);
+        float t = 0.5f + 0.5f * sin;
+        float overlapT = Mathf.Clamp01(sin);
         float scaleMult = 1f + _ghostNextPulseScale * t;
 
         for (int i = 0; i < _nextGhostPreviews.Count; i++)
@@ -61,12 +70,16 @@ public class BoardView : MonoBehaviour
                 continue;
 
             target.Transform.localScale = target.BaseScale * scaleMult;
-            if (target.Renderer != null && _ghostNextPulseAlpha != 0f)
-            {
-                Color c = target.BaseColor;
+            if (target.Renderer == null)
+                continue;
+
+            Color c = target.BaseColor;
+            if (target.OverlapsActiveExit)
+                c.a = _ghostOverlapPeakAlpha * overlapT;
+            else if (_ghostNextPulseAlpha != 0f)
                 c.a = Mathf.Clamp01(target.BaseColor.a + _ghostNextPulseAlpha * t);
-                target.Renderer.color = c;
-            }
+
+            target.Renderer.color = c;
         }
     }
 
@@ -227,7 +240,8 @@ public class BoardView : MonoBehaviour
             wall.SetActive(true);
 
         GameObject exitPrefab = _exitCellPrefab != null ? _exitCellPrefab : _cellPrefab;
-        var occupiedCells = new HashSet<Vector2Int>();
+        var activeCells = new HashSet<Vector2Int>();
+        var previewCells = new HashSet<Vector2Int>();
 
         for (int i = 0; i < board.Exits.Count; i++)
         {
@@ -237,7 +251,7 @@ public class BoardView : MonoBehaviour
             for (int s = 0; s < exit.Size; s++)
             {
                 Vector2Int cell = BorderCellToGrid(exit.Edge, exit.Position + s, board.Width, board.Height);
-                occupiedCells.Add(cell);
+                activeCells.Add(cell);
 
                 if (_wallCells.TryGetValue(cell, out GameObject wall))
                     wall.SetActive(false);
@@ -246,25 +260,40 @@ public class BoardView : MonoBehaviour
             }
         }
 
+        // Spawn pulsing next-stop previews first so they can overlap active exits and take priority over later stops.
         for (int i = 0; i < board.Exits.Count; i++)
         {
             ExitData exit = board.Exits[i];
             if (!exit.IsGhostExit)
                 continue;
 
+            Color exitColor = GetUnityColor(exit.Color);
             Color previewColor = GetGhostPreviewColor(_colorCatalog, exit.Color);
             int nextIndex = (exit.GhostIndex + 1) % exit.GhostExits.Count;
 
-            SpawnGhostPreviewStep(board, exitPrefab, exit.Id, exit.GhostExits[nextIndex], previewColor, occupiedCells, isNext: true);
+            SpawnGhostPreviewStep(board, exitPrefab, exit.Id, exit.GhostExits[nextIndex], exitColor, previewColor, activeCells, previewCells, isNext: true);
+        }
+
+        for (int i = 0; i < board.Exits.Count; i++)
+        {
+            ExitData exit = board.Exits[i];
+            if (!exit.IsGhostExit)
+                continue;
+
+            Color exitColor = GetUnityColor(exit.Color);
+            Color previewColor = GetGhostPreviewColor(_colorCatalog, exit.Color);
+            int nextIndex = (exit.GhostIndex + 1) % exit.GhostExits.Count;
 
             for (int k = 0; k < exit.GhostExits.Count; k++)
             {
                 if (k == nextIndex)
                     continue;
 
-                SpawnGhostPreviewStep(board, exitPrefab, exit.Id, exit.GhostExits[k], previewColor, occupiedCells, isNext: false);
+                SpawnGhostPreviewStep(board, exitPrefab, exit.Id, exit.GhostExits[k], exitColor, previewColor, activeCells, previewCells, isNext: false);
             }
         }
+
+        UpdateGhostPreviewPulse();
     }
 
     private void SpawnGhostPreviewStep(
@@ -272,17 +301,24 @@ public class BoardView : MonoBehaviour
         GameObject exitPrefab,
         int exitId,
         GhostExitStep step,
+        Color exitColor,
         Color previewColor,
-        HashSet<Vector2Int> occupiedCells,
+        HashSet<Vector2Int> activeCells,
+        HashSet<Vector2Int> previewCells,
         bool isNext)
     {
         for (int s = 0; s < step.Size; s++)
         {
             Vector2Int cell = BorderCellToGrid(step.Edge, step.Position + s, board.Width, board.Height);
-            if (!occupiedCells.Add(cell))
+            bool overlapsActiveExit = activeCells.Contains(cell);
+            if (!isNext && overlapsActiveExit)
                 continue;
 
-            GameObject preview = SpawnCell(exitPrefab, _exitsRoot, GridToLocal(cell.x, cell.y), previewColor, 1, $"GhostPreview_{exitId}_{cell.x}_{cell.y}");
+            if (!previewCells.Add(cell))
+                continue;
+
+            Color baseColor = overlapsActiveExit ? exitColor : previewColor;
+            GameObject preview = SpawnCell(exitPrefab, _exitsRoot, GridToLocal(cell.x, cell.y), baseColor, 1, $"GhostPreview_{exitId}_{cell.x}_{cell.y}");
             if (isNext && preview != null)
             {
                 _nextGhostPreviews.Add(new PulseTarget
@@ -290,7 +326,8 @@ public class BoardView : MonoBehaviour
                     Transform = preview.transform,
                     BaseScale = preview.transform.localScale,
                     Renderer = preview.GetComponentInChildren<SpriteRenderer>(),
-                    BaseColor = previewColor
+                    BaseColor = baseColor,
+                    OverlapsActiveExit = overlapsActiveExit
                 });
             }
         }
