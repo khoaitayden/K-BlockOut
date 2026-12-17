@@ -45,6 +45,7 @@ public class BlockJsonDto
 {
     public int blockId;
     public string color;
+    public int keyBlockId;
     public int x;
     public int y;
     //Bottom left

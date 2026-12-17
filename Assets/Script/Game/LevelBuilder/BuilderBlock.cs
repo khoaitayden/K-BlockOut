@@ -16,10 +16,12 @@ public class BuilderBlock : MonoBehaviour
 {
     public int BlockId = 1;
     public BlockColor Color = BlockColor.Red;
+    public int KeyBlockId = 0;
     public List<Vector2Int> Cells = new List<Vector2Int> { Vector2Int.zero };
 
     private void OnValidate()
     {
+        KeyBlockId = Mathf.Max(0, KeyBlockId);
         if (Cells == null || Cells.Count == 0)
             Cells = new List<Vector2Int> { Vector2Int.zero };
 
@@ -221,6 +223,6 @@ public class BuilderBlock : MonoBehaviour
         for (int i = 0; i < Cells.Count; i++)
             cellDataList.Add(new CellData(Cells[i].x - minX, Cells[i].y - minY));
 
-        return new BlockData(BlockId, Color, pos.x + minX, pos.y + minY, cellDataList);
+        return new BlockData(BlockId, Color, pos.x + minX, pos.y + minY, cellDataList, KeyBlockId);
     }
 }

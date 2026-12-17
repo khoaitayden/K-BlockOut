@@ -75,7 +75,7 @@ public class BlocksDragController : MonoBehaviour
             return;
 
         BlockData block = _board.GetBlock(blockId);
-        if (block == null)
+        if (block == null || _board.IsBlockLocked(blockId))
             return;
 
         _draggedBlockId = blockId;

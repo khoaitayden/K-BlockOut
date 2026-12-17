@@ -6,6 +6,7 @@ public class BlockData
 {
     public int Id { get; set; }
     public BlockColor Color { get; set; }
+    public int KeyBlockId { get; set; }
     public int X { get; set; }
     public int Y { get; set; }
 
@@ -19,10 +20,11 @@ public class BlockData
 
     public BlockData() { }
 
-    public BlockData(int id, BlockColor color, int x, int y, int width, int height)
+    public BlockData(int id, BlockColor color, int x, int y, int width, int height, int keyBlockId = 0)
     {
         Id = id;
         Color = color;
+        KeyBlockId = keyBlockId;
         X = x;
         Y = y;
         Width = width;
@@ -38,10 +40,11 @@ public class BlockData
         }
     }
 
-    public BlockData(int id, BlockColor color, int x, int y, IEnumerable<CellData> cells)
+    public BlockData(int id, BlockColor color, int x, int y, IEnumerable<CellData> cells, int keyBlockId = 0)
     {
         Id = id;
         Color = color;
+        KeyBlockId = keyBlockId;
         X = x;
         Y = y;
         SetCells(cells);
@@ -98,6 +101,7 @@ public class BlockData
         {
             Id = Id,
             Color = Color,
+            KeyBlockId = KeyBlockId,
             X = X,
             Y = Y,
             Width = Width,

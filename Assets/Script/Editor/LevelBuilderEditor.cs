@@ -14,6 +14,9 @@ public class LevelBuilderEditor : Editor
         if (!builder.ValidateExits(out string exitError))
             EditorGUILayout.HelpBox(exitError, MessageType.Error);
 
+        if (!builder.ValidateBlocks(out string blockError))
+            EditorGUILayout.HelpBox(blockError, MessageType.Error);
+
         EditorGUILayout.Space(8);
         EditorGUILayout.BeginHorizontal();
         if (GUILayout.Button("Add Block"))

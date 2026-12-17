@@ -48,13 +48,16 @@ public static class MathGrid
         if (block == null)
             return targets;
 
+        var start = new SnapTarget(block.X, block.Y, false, new List<MoveStep>());
+        targets.Add(start);
+        if (board.IsBlockLocked(blockId))
+            return targets;
+
         bool[,] visited = new bool[board.Width, board.Height];
         var queue = new Queue<SnapTarget>();
 
-        var start = new SnapTarget(block.X, block.Y, false, new List<MoveStep>());
         visited[block.X, block.Y] = true;
         queue.Enqueue(start);
-        targets.Add(start);
 
         while (queue.Count > 0)
         {

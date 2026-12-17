@@ -42,5 +42,6 @@ public enum MoveFailureReason
     BlockedByWall = 4,
     BlockedByBlock = 5,
     WrongExitColor = 6,
-    ExitTooSmall = 7
+    ExitTooSmall = 7,
+    BlockedByLock = 8
 }

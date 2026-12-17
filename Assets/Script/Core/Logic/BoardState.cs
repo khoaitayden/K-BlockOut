@@ -95,10 +95,30 @@ public class BoardState
         return Status;
     }
 
+    public bool IsBlockLocked(int blockId)
+    {
+        return IsBlockLocked(GetBlock(blockId));
+    }
+
+    private bool IsBlockLocked(BlockData block)
+    {
+        return block != null && block.KeyBlockId > 0 && GetBlock(block.KeyBlockId) != null;
+    }
+
+    public bool IsKeyBlock(int blockId)
+    {
+        for (int i = 0; i < _blocks.Count; i++)
+        {
+            if (_blocks[i].KeyBlockId == blockId)
+                return true;
+        }
+        return false;
+    }
+
     public int GetMaxInsideSteps(int blockId, MoveDirection direction)
     {
         BlockData block = GetBlock(blockId);
-        if (block == null)
+        if (block == null || IsBlockLocked(block))
             return 0;
 
         return MeasureSlide(block, direction, out _, out _);
@@ -107,7 +127,7 @@ public class BoardState
     public bool CanExit(int blockId, MoveDirection direction)
     {
         BlockData block = GetBlock(blockId);
-        if (block == null)
+        if (block == null || IsBlockLocked(block))
             return false;
 
         MeasureSlide(block, direction, out ExitData exit, out _);
@@ -137,6 +157,9 @@ public class BoardState
         BlockData block = GetBlock(blockId);
         if (block == null)
             return MoveResult.Invalid(blockId, direction, MoveFailureReason.BlockNotFound, Status);
+
+        if (IsBlockLocked(block))
+            return MoveResult.Invalid(blockId, direction, MoveFailureReason.BlockedByLock, Status);
 
         if (requestedSteps <= 0)
             return MoveResult.Invalid(blockId, direction, MoveFailureReason.ZeroSteps, Status);

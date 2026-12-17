@@ -17,6 +17,11 @@ public class BoardView : MonoBehaviour
     [SerializeField] private float _ghostNextPulseScale = 0.08f;
     [SerializeField] private float _ghostNextPulseAlpha = 0.2f;
 
+    [Header("Key & Lock")]
+    [SerializeField] private Sprite _keyIconSprite;
+    [SerializeField] private Sprite _lockIconSprite;
+    [SerializeField] private float _keyLockIconScale = 0.65f;
+
     public float CellSize => _cellSize;
 
     private static readonly Vector2Int[] CardinalDirs =
@@ -36,6 +41,7 @@ public class BoardView : MonoBehaviour
     }
 
     private readonly Dictionary<int, Transform> _blockRoots = new Dictionary<int, Transform>();
+    private readonly Dictionary<int, GameObject> _lockIcons = new Dictionary<int, GameObject>();
     private readonly Dictionary<Vector2Int, GameObject> _wallCells = new Dictionary<Vector2Int, GameObject>();
     private readonly List<PulseTarget> _nextGhostPreviews = new List<PulseTarget>();
     private Transform _exitsRoot;
@@ -73,7 +79,7 @@ public class BoardView : MonoBehaviour
 
         SpawnBackground(board);
         SpawnBorder(board);
-        SpawnBlocks(board.Blocks);
+        SpawnBlocks(board);
     }
 
     public void ApplyMove(MoveResult result)
@@ -88,6 +94,7 @@ public class BoardView : MonoBehaviour
         {
             Destroy(blockRoot.gameObject);
             _blockRoots.Remove(result.BlockId);
+            _lockIcons.Remove(result.BlockId);
         }
         else
         {
@@ -95,9 +102,31 @@ public class BoardView : MonoBehaviour
         }
     }
 
+    public void RefreshBlockStates(BoardState board)
+    {
+        if (board == null || _lockIcons.Count == 0)
+            return;
+
+        var unlockedIds = new List<int>();
+        foreach (var pair in _lockIcons)
+        {
+            if (!board.IsBlockLocked(pair.Key))
+                unlockedIds.Add(pair.Key);
+        }
+
+        for (int i = 0; i < unlockedIds.Count; i++)
+        {
+            int id = unlockedIds[i];
+            if (_lockIcons.TryGetValue(id, out GameObject icon) && icon != null)
+                Destroy(icon);
+            _lockIcons.Remove(id);
+        }
+    }
+
     public void Clear()
     {
         _blockRoots.Clear();
+        _lockIcons.Clear();
         _wallCells.Clear();
         _nextGhostPreviews.Clear();
         _exitsRoot = null;
@@ -267,8 +296,11 @@ public class BoardView : MonoBehaviour
         }
     }
 
-    private void SpawnBlocks(IReadOnlyList<BlockData> blocks)
+    private void SpawnBlocks(BoardState board)
     {
+        IReadOnlyList<BlockData> blocks = board.Blocks;
+        Dictionary<int, Color> pairColors = BuildKeyLockPairColors(blocks, randomize: true);
+
         for (int i = 0; i < blocks.Count; i++)
         {
             BlockData block = blocks[i];
@@ -284,8 +316,134 @@ public class BoardView : MonoBehaviour
             }
 
             DrawBlockOutline(blockRoot, block.Cells);
+
+            Vector2Int centerCell = GetCenterCellOffset(block.Cells);
+            Vector3 iconPos = GridToLocal(centerCell.x, centerCell.y);
+
+            if (board.IsKeyBlock(block.Id) && _keyIconSprite != null)
+            {
+                Color keyColor = pairColors.TryGetValue(block.Id, out Color c) ? c : Color.white;
+                SpawnCenterIcon(blockRoot, iconPos, _keyIconSprite, keyColor, "KeyIcon");
+            }
+
+            if (board.IsBlockLocked(block.Id) && _lockIconSprite != null)
+            {
+                Color lockColor = pairColors.TryGetValue(block.KeyBlockId, out Color c) ? c : Color.white;
+                GameObject lockIcon = SpawnCenterIcon(blockRoot, iconPos, _lockIconSprite, lockColor, "LockIcon");
+                if (lockIcon != null)
+                    _lockIcons[block.Id] = lockIcon;
+            }
+
             _blockRoots[block.Id] = blockRoot;
         }
+    }
+
+    private Dictionary<int, Color> BuildKeyLockPairColors(IReadOnlyList<BlockData> blocks, bool randomize)
+    {
+        var pairColors = new Dictionary<int, Color>();
+        if (blocks == null)
+            return pairColors;
+
+        var available = new List<Color>();
+        if (_colorCatalog != null && _colorCatalog.KeyLockColors != null)
+            available.AddRange(_colorCatalog.KeyLockColors);
+        if (available.Count == 0)
+            available.Add(Color.white);
+
+        int nextIndex = 0;
+        for (int i = 0; i < blocks.Count; i++)
+        {
+            int keyId = blocks[i].KeyBlockId;
+            if (keyId <= 0 || pairColors.ContainsKey(keyId))
+                continue;
+
+            if (randomize)
+            {
+                if (available.Count == 0)
+                    available.AddRange(_colorCatalog.KeyLockColors);
+                int pick = Random.Range(0, available.Count);
+                pairColors[keyId] = available[pick];
+                available.RemoveAt(pick);
+            }
+            else
+            {
+                pairColors[keyId] = available[nextIndex % available.Count];
+                nextIndex++;
+            }
+        }
+
+        return pairColors;
+    }
+
+    private GameObject SpawnCenterIcon(Transform blockRoot, Vector3 localPos, Sprite sprite, Color tint, string name)
+    {
+        if (sprite == null)
+            return null;
+
+        var iconGo = new GameObject(name);
+        iconGo.transform.SetParent(blockRoot, false);
+        iconGo.transform.localPosition = localPos;
+
+        SpriteRenderer sr = iconGo.AddComponent<SpriteRenderer>();
+        SpriteRenderer template = _cellPrefab != null ? _cellPrefab.GetComponentInChildren<SpriteRenderer>() : null;
+        if (template != null)
+        {
+            sr.sharedMaterial = template.sharedMaterial;
+            sr.sortingLayerID = template.sortingLayerID;
+        }
+
+        sr.sprite = sprite;
+        sr.color = tint;
+        sr.sortingOrder = 3;
+
+        float iconSize = _cellSize * Mathf.Max(0.1f, _keyLockIconScale);
+        ApplyCellSize(sr, new Vector2(iconSize, iconSize));
+        return iconGo;
+    }
+
+    public static Vector2Int GetCenterCellOffset(IReadOnlyList<CellData> cells)
+    {
+        if (cells == null || cells.Count == 0)
+            return Vector2Int.zero;
+
+        float sumX = 0f;
+        float sumY = 0f;
+        for (int i = 0; i < cells.Count; i++)
+        {
+            sumX += cells[i].X;
+            sumY += cells[i].Y;
+        }
+
+        float avgX = sumX / cells.Count;
+        float avgY = sumY / cells.Count;
+
+        Vector2Int best = new Vector2Int(cells[0].X, cells[0].Y);
+        float bestDistSq = float.MaxValue;
+        for (int i = 0; i < cells.Count; i++)
+        {
+            float dx = cells[i].X - avgX;
+            float dy = cells[i].Y - avgY;
+            float distSq = dx * dx + dy * dy;
+            if (distSq < bestDistSq - 0.0001f)
+            {
+                bestDistSq = distSq;
+                best = new Vector2Int(cells[i].X, cells[i].Y);
+            }
+        }
+
+        return best;
+    }
+
+    public static Vector2Int GetCenterCellOffset(IReadOnlyList<Vector2Int> cells)
+    {
+        if (cells == null || cells.Count == 0)
+            return Vector2Int.zero;
+
+        var converted = new List<CellData>(cells.Count);
+        for (int i = 0; i < cells.Count; i++)
+            converted.Add(new CellData(cells[i].x, cells[i].y));
+
+        return GetCenterCellOffset(converted);
     }
 
     private void DrawBlockOutline(Transform blockRoot, IReadOnlyList<CellData> cells)

@@ -12,6 +12,15 @@ public class BuilderBlockEditor : Editor
         LevelBuilder builder = block.GetComponentInParent<LevelBuilder>();
         float cellSize = builder != null ? builder.CellSize : 1f;
 
+        if (builder != null)
+        {
+            if (block.KeyBlockId > 0)
+                EditorGUILayout.HelpBox($"Locked until Key Block #{block.KeyBlockId} is dragged out.", MessageType.Info);
+
+            if (!builder.ValidateBlocks(out string blockError))
+                EditorGUILayout.HelpBox(blockError, MessageType.Error);
+        }
+
         EditorGUILayout.Space(8);
         EditorGUILayout.LabelField("Edit Cells", EditorStyles.boldLabel);
         EditorGUILayout.BeginHorizontal();

@@ -85,6 +85,7 @@ public static class LevelParser
             {
                 blockId = block.Id,
                 color = block.Color.ToString(),
+                keyBlockId = block.KeyBlockId,
                 x = block.X,
                 y = block.Y,
                 width = block.Width,
@@ -236,6 +237,58 @@ public static class LevelParser
 
             level.Blocks.Add(block);
         }
+
+        if (!ValidateBlockLocks(level.Blocks, out string lockError))
+            throw new ArgumentException(lockError);
+    }
+
+    public static bool ValidateBlockLocks(IReadOnlyList<BlockData> blocks, out string error)
+    {
+        error = null;
+        if (blocks == null || blocks.Count == 0)
+            return true;
+
+        var byId = new Dictionary<int, BlockData>(blocks.Count);
+        for (int i = 0; i < blocks.Count; i++)
+        {
+            BlockData b = blocks[i];
+            if (!byId.ContainsKey(b.Id))
+                byId.Add(b.Id, b);
+        }
+
+        for (int i = 0; i < blocks.Count; i++)
+        {
+            BlockData b = blocks[i];
+            if (b.KeyBlockId <= 0)
+                continue;
+
+            if (b.KeyBlockId == b.Id)
+            {
+                error = $"Block {b.Id} cannot be locked by itself.";
+                return false;
+            }
+
+            if (!byId.ContainsKey(b.KeyBlockId))
+            {
+                error = $"Block {b.Id} references missing Key Block {b.KeyBlockId}.";
+                return false;
+            }
+
+            var visited = new HashSet<int> { b.Id };
+            int currKeyId = b.KeyBlockId;
+            while (currKeyId > 0 && byId.TryGetValue(currKeyId, out BlockData keyBlock))
+            {
+                if (!visited.Add(keyBlock.Id))
+                {
+                    error = $"Block {b.Id} has a circular lock dependency with Block {keyBlock.Id}.";
+                    return false;
+                }
+
+                currKeyId = keyBlock.KeyBlockId;
+            }
+        }
+
+        return true;
     }
 
     private static BlockData CreateBlock(BlockJsonDto dto, BlockColor color)
@@ -248,11 +301,11 @@ public static class LevelParser
                 cells.Add(new CellData(cell.x, cell.y));
             }
 
-            return new BlockData(dto.blockId, color, dto.x, dto.y, cells);
+            return new BlockData(dto.blockId, color, dto.x, dto.y, cells, dto.keyBlockId);
         }
 
         if (dto.width > 0 && dto.height > 0)
-            return new BlockData(dto.blockId, color, dto.x, dto.y, dto.width, dto.height);
+            return new BlockData(dto.blockId, color, dto.x, dto.y, dto.width, dto.height, dto.keyBlockId);
 
         throw new ArgumentException($"Block {dto.blockId} must define either 'cells' or positive 'width'/'height'.");
     }
