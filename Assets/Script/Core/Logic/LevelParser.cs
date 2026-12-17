@@ -26,7 +26,7 @@ public static class LevelParser
 
         var level = new LevelData
         {
-            LevelNumber = dto.levelNumber,
+            LevelName = dto.levelName ?? string.Empty,
             Width = dto.width,
             Height = dto.height,
             TimeLimitSeconds = dto.timeLimitSeconds
@@ -45,7 +45,7 @@ public static class LevelParser
 
         var dto = new LevelJsonDto
         {
-            levelNumber = level.LevelNumber,
+            levelName = level.LevelName ?? string.Empty,
             width = level.Width,
             height = level.Height,
             timeLimitSeconds = level.TimeLimitSeconds

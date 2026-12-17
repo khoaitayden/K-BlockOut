@@ -32,10 +32,10 @@ public class UIHUDController : MonoBehaviour
             _menuButton.onClick.RemoveListener(HandleMenuClicked);
     }
 
-    public void SetLevel(int levelNumber)
+    public void SetLevel(string levelName)
     {
         if (_levelText != null)
-            _levelText.text = $"Level {levelNumber}";
+            _levelText.text = $"Level: {levelName}";
     }
 
     public void SetTimerVisible(bool visible)

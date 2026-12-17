@@ -4,7 +4,7 @@ using System.Collections.Generic;
 [Serializable]
 public class LevelJsonDto
 {
-    public int levelNumber;
+    public string levelName;
 
     public int width;
     public int height;

@@ -144,7 +144,7 @@ public class UIController : MonoBehaviour
     {
         if (_hudController != null)
         {
-            _hudController.SetLevel(board.LevelNumber);
+            _hudController.SetLevel(board.LevelName);
             _hudController.SetTimerVisible(board.HasTimeLimit);
             _hudController.ResetTimerDisplay();
             if (board.HasTimeLimit)
@@ -183,7 +183,7 @@ public class UIController : MonoBehaviour
     {
         if (_hudController != null)
         {
-            _hudController.SetLevel(board.LevelNumber);
+            _hudController.SetLevel(board.LevelName);
             _hudController.SetTimerVisible(board.HasTimeLimit);
             if (board.HasTimeLimit)
                 _hudController.SetTimer(board.RemainingTime);

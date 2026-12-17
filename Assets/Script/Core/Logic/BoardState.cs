@@ -7,7 +7,7 @@ public class BoardState
     private readonly List<BlockData> _blocks;
     private readonly List<ExitData> _exits;
 
-    public int LevelNumber { get; }
+    public string LevelName { get; }
     public int Width { get; }
     public int Height { get; }
     public float TimeLimitSeconds { get; }
@@ -23,7 +23,7 @@ public class BoardState
         if (levelData == null)
             throw new ArgumentNullException(nameof(levelData));
 
-        LevelNumber = levelData.LevelNumber;
+        LevelName = levelData.LevelName ?? string.Empty;
         Width = levelData.Width;
         Height = levelData.Height;
         TimeLimitSeconds = levelData.TimeLimitSeconds;
@@ -50,7 +50,7 @@ public class BoardState
     {
         var copy = new BoardState(new LevelData
         {
-            LevelNumber = LevelNumber,
+            LevelName = LevelName,
             Width = Width,
             Height = Height,
             TimeLimitSeconds = TimeLimitSeconds,

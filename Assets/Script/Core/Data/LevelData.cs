@@ -4,7 +4,7 @@ using System.Collections.Generic;
 [Serializable]
 public class LevelData
 {
-    public int LevelNumber { get; set; }
+    public string LevelName { get; set; } = string.Empty;
 
     public int Width { get; set; }
     public int Height { get; set; }
@@ -18,7 +18,7 @@ public class LevelData
     {
         var copy = new LevelData
         {
-            LevelNumber = LevelNumber,
+            LevelName = LevelName,
             Width = Width,
             Height = Height,
             TimeLimitSeconds = TimeLimitSeconds,

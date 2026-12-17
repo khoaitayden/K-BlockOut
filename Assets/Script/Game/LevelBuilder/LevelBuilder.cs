@@ -13,7 +13,7 @@ public class LevelBuilder : MonoBehaviour
     private const string BlockCellPrefix = "Cell_";
 
     [Header("Level Info")]
-    [SerializeField] private int _levelNumber = 1;
+    [SerializeField] private string _levelName = "1";
     [SerializeField] private int _width = 4;
     [SerializeField] private int _height = 4;
     [SerializeField] private float _timeLimitSeconds = 60f;
@@ -34,7 +34,7 @@ public class LevelBuilder : MonoBehaviour
     [Header("Working JSON")]
     [SerializeField] private TextAsset _currentLevelJson;
 
-    public int LevelNumber => _levelNumber;
+    public string LevelName => _levelName;
     public float CellSize => _cellSize;
     public bool HasTimeLimit => _timeLimitSeconds > 0f;
     public bool HasBlocks => GetComponentInChildren<BuilderBlock>(false) != null;
@@ -294,7 +294,7 @@ public class LevelBuilder : MonoBehaviour
     {
         var level = new LevelData
         {
-            LevelNumber = _levelNumber,
+            LevelName = _levelName,
             Width = _width,
             Height = _height,
             TimeLimitSeconds = _timeLimitSeconds
@@ -318,7 +318,7 @@ public class LevelBuilder : MonoBehaviour
     {
         LevelData level = LevelParser.Parse(json);
 
-        _levelNumber = level.LevelNumber;
+        _levelName = level.LevelName;
         _width = level.Width;
         _height = level.Height;
         _timeLimitSeconds = level.TimeLimitSeconds;

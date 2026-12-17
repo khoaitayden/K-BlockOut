@@ -370,6 +370,7 @@ MonoBehaviour:
   - {fileID: 4900000, guid: d9a3afed2a47a7721b676d133f051d01, type: 3}
   - {fileID: 4900000, guid: 723f28eddf219a50d86b750363f44605, type: 3}
   - {fileID: 4900000, guid: faf4081cd3c84f8cb82a3e70c6ea26e9, type: 3}
+  - {fileID: 4900000, guid: 3353836bc7e3a53948ebaffb75a2536b, type: 3}
 --- !u!4 &149888683
 Transform:
   m_ObjectHideFlags: 0
@@ -3572,6 +3573,7 @@ MonoBehaviour:
   _boardView: {fileID: 1125342774}
   _blocksDragController: {fileID: 1531635535}
   _cameraController: {fileID: 519420033}
+  _startLevelName: 
   _startLevelIndex: 0
 --- !u!4 &1531635534
 Transform:

@@ -76,9 +76,12 @@ public class LevelBuilderEditor : Editor
 
     private static void SaveAsNew(LevelBuilder builder, bool clearFirst)
     {
+        string fallbackName = string.IsNullOrWhiteSpace(builder.LevelName)
+            ? "Level"
+            : $"Level_{builder.LevelName.Trim()}";
         string defaultName = !clearFirst && builder.CurrentLevelJson != null
             ? builder.CurrentLevelJson.name
-            : $"Level_{builder.LevelNumber:00}";
+            : fallbackName;
 
         string assetPath = EditorUtility.SaveFilePanelInProject(
             clearFirst ? "New Level JSON" : "Export New Level JSON",
