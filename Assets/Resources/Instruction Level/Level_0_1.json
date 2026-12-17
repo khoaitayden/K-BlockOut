@@ -1,0 +1,144 @@
+{
+    "levelNumber": 0,
+    "width": 5,
+    "height": 2,
+    "timeLimitSeconds": 0.0,
+    "exits": [
+        {
+            "exitId": 1,
+            "edge": "Top",
+            "color": "Green",
+            "position": 0,
+            "size": 2,
+            "ghostExit": [
+                {
+                    "edge": "Top",
+                    "position": 0,
+                    "size": 2
+                },
+                {
+                    "edge": "Bottom",
+                    "position": 0,
+                    "size": 2
+                }
+            ]
+        },
+        {
+            "exitId": 2,
+            "edge": "Top",
+            "color": "Yellow",
+            "position": 3,
+            "size": 2,
+            "ghostExit": [
+                {
+                    "edge": "Top",
+                    "position": 3,
+                    "size": 2
+                },
+                {
+                    "edge": "Bottom",
+                    "position": 3,
+                    "size": 2
+                }
+            ]
+        },
+        {
+            "exitId": 4,
+            "edge": "Right",
+            "color": "Blue",
+            "position": 0,
+            "size": 1,
+            "ghostExit": []
+        },
+        {
+            "exitId": 5,
+            "edge": "Top",
+            "color": "Red",
+            "position": 2,
+            "size": 1,
+            "ghostExit": []
+        }
+    ],
+    "blocks": [
+        {
+            "blockId": 1,
+            "color": "Red",
+            "keyBlockId": 0,
+            "x": 2,
+            "y": 0,
+            "width": 1,
+            "height": 1,
+            "cells": [
+                {
+                    "x": 0,
+                    "y": 0
+                }
+            ]
+        },
+        {
+            "blockId": 2,
+            "color": "Blue",
+            "keyBlockId": 0,
+            "x": 1,
+            "y": 1,
+            "width": 4,
+            "height": 1,
+            "cells": [
+                {
+                    "x": 0,
+                    "y": 0
+                },
+                {
+                    "x": 1,
+                    "y": 0
+                },
+                {
+                    "x": 2,
+                    "y": 0
+                },
+                {
+                    "x": 3,
+                    "y": 0
+                }
+            ]
+        },
+        {
+            "blockId": 3,
+            "color": "Green",
+            "keyBlockId": 0,
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 1,
+            "cells": [
+                {
+                    "x": 0,
+                    "y": 0
+                },
+                {
+                    "x": 1,
+                    "y": 0
+                }
+            ]
+        },
+        {
+            "blockId": 4,
+            "color": "Yellow",
+            "keyBlockId": 0,
+            "x": 3,
+            "y": 0,
+            "width": 2,
+            "height": 1,
+            "cells": [
+                {
+                    "x": 0,
+                    "y": 0
+                },
+                {
+                    "x": 1,
+                    "y": 0
+                }
+            ]
+        }
+    ]
+}

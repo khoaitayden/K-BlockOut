@@ -1,0 +1,268 @@
+{
+    "levelNumber": 3,
+    "width": 5,
+    "height": 6,
+    "timeLimitSeconds": 90.0,
+    "exits": [
+        {
+            "exitId": 1,
+            "edge": "Bottom",
+            "color": "Red",
+            "position": 0,
+            "size": 3,
+            "ghostExit": []
+        },
+        {
+            "exitId": 2,
+            "edge": "Right",
+            "color": "Blue",
+            "position": 2,
+            "size": 2,
+            "ghostExit": []
+        },
+        {
+            "exitId": 3,
+            "edge": "Top",
+            "color": "Yellow",
+            "position": 4,
+            "size": 1,
+            "ghostExit": [
+                {
+                    "edge": "Top",
+                    "position": 4,
+                    "size": 1
+                },
+                {
+                    "edge": "Bottom",
+                    "position": 4,
+                    "size": 1
+                }
+            ]
+        },
+        {
+            "exitId": 4,
+            "edge": "Top",
+            "color": "Green",
+            "position": 1,
+            "size": 1,
+            "ghostExit": []
+        },
+        {
+            "exitId": 5,
+            "edge": "Right",
+            "color": "Orange",
+            "position": 4,
+            "size": 2,
+            "ghostExit": []
+        },
+        {
+            "exitId": 6,
+            "edge": "Top",
+            "color": "Purple",
+            "position": 2,
+            "size": 1,
+            "ghostExit": [
+                {
+                    "edge": "Top",
+                    "position": 2,
+                    "size": 1
+                },
+                {
+                    "edge": "Left",
+                    "position": 4,
+                    "size": 2
+                }
+            ]
+        }
+    ],
+    "blocks": [
+        {
+            "blockId": 1,
+            "color": "Purple",
+            "keyBlockId": 0,
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 3,
+            "cells": [
+                {
+                    "x": 0,
+                    "y": 1
+                },
+                {
+                    "x": 0,
+                    "y": 0
+                },
+                {
+                    "x": 0,
+                    "y": 2
+                }
+            ]
+        },
+        {
+            "blockId": 2,
+            "color": "Yellow",
+            "keyBlockId": 0,
+            "x": 4,
+            "y": 2,
+            "width": 1,
+            "height": 3,
+            "cells": [
+                {
+                    "x": 0,
+                    "y": 1
+                },
+                {
+                    "x": 0,
+                    "y": 2
+                },
+                {
+                    "x": 0,
+                    "y": 0
+                }
+            ]
+        },
+        {
+            "blockId": 4,
+            "color": "Green",
+            "keyBlockId": 0,
+            "x": 1,
+            "y": 4,
+            "width": 1,
+            "height": 1,
+            "cells": [
+                {
+                    "x": 0,
+                    "y": 0
+                }
+            ]
+        },
+        {
+            "blockId": 5,
+            "color": "Purple",
+            "keyBlockId": 0,
+            "x": 0,
+            "y": 4,
+            "width": 3,
+            "height": 2,
+            "cells": [
+                {
+                    "x": 0,
+                    "y": 1
+                },
+                {
+                    "x": 0,
+                    "y": 0
+                },
+                {
+                    "x": 1,
+                    "y": 1
+                },
+                {
+                    "x": 2,
+                    "y": 1
+                }
+            ]
+        },
+        {
+            "blockId": 6,
+            "color": "Blue",
+            "keyBlockId": 0,
+            "x": 1,
+            "y": 2,
+            "width": 3,
+            "height": 2,
+            "cells": [
+                {
+                    "x": 2,
+                    "y": 0
+                },
+                {
+                    "x": 2,
+                    "y": 1
+                },
+                {
+                    "x": 1,
+                    "y": 0
+                },
+                {
+                    "x": 0,
+                    "y": 0
+                }
+            ]
+        },
+        {
+            "blockId": 7,
+            "color": "Red",
+            "keyBlockId": 0,
+            "x": 0,
+            "y": 3,
+            "width": 3,
+            "height": 2,
+            "cells": [
+                {
+                    "x": 2,
+                    "y": 0
+                },
+                {
+                    "x": 1,
+                    "y": 0
+                },
+                {
+                    "x": 2,
+                    "y": 1
+                },
+                {
+                    "x": 0,
+                    "y": 0
+                }
+            ]
+        },
+        {
+            "blockId": 8,
+            "color": "Orange",
+            "keyBlockId": 0,
+            "x": 3,
+            "y": 4,
+            "width": 2,
+            "height": 2,
+            "cells": [
+                {
+                    "x": 0,
+                    "y": 0
+                },
+                {
+                    "x": 0,
+                    "y": 1
+                },
+                {
+                    "x": 1,
+                    "y": 1
+                }
+            ]
+        },
+        {
+            "blockId": 9,
+            "color": "Orange",
+            "keyBlockId": 0,
+            "x": 2,
+            "y": 0,
+            "width": 2,
+            "height": 2,
+            "cells": [
+                {
+                    "x": 0,
+                    "y": 0
+                },
+                {
+                    "x": 1,
+                    "y": 0
+                },
+                {
+                    "x": 1,
+                    "y": 1
+                }
+            ]
+        }
+    ]
+}

@@ -364,8 +364,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelManager
   _levelJsons:
   - {fileID: 4900000, guid: 74fac2d595a79effab8cd19d955a9bff, type: 3}
+  - {fileID: 4900000, guid: 54e65abe7d4ff530daa1d59723910e2c, type: 3}
   - {fileID: 4900000, guid: a10c0a4597ee41722b5124baea3f71fa, type: 3}
-  - {fileID: 4900000, guid: d3f2d4e6cbca45db4b578340449dd344, type: 3}
+  - {fileID: 4900000, guid: 2514a9a2f2393b2b6ace2e2ea7bc49ff, type: 3}
+  - {fileID: 4900000, guid: d9a3afed2a47a7721b676d133f051d01, type: 3}
 --- !u!4 &149888683
 Transform:
   m_ObjectHideFlags: 0
@@ -2464,6 +2466,12 @@ MonoBehaviour:
   _colorCatalog: {fileID: 11400000, guid: dca7f1e5617425df2bce7561bbb0e8f7, type: 2}
   _cellSize: 1
   _blockOutlineThickness: 0.05
+  _ghostNextPulseSpeed: 3
+  _ghostNextPulseScale: 0.08
+  _ghostNextPulseAlpha: 0.2
+  _keyIconSprite: {fileID: 0}
+  _lockIconSprite: {fileID: 0}
+  _keyLockIconScale: 0.65
 --- !u!4 &1125342775
 Transform:
   m_ObjectHideFlags: 0
