@@ -9,7 +9,8 @@ public enum BlockColor
     Purple = 5,
     Orange = 6,
     Pink = 7,
-    White = 8
+    White = 8,
+    Magenta = 9
 }
 
 public enum GridEdge

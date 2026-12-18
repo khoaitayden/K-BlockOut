@@ -20,6 +20,15 @@ public class BuilderBlockEditor : Editor
             else if (validKeys.Count > 1)
                 EditorGUILayout.HelpBox($"Locked until all Key Blocks ({string.Join(", ", validKeys.ConvertAll(id => "#" + id))}) are dragged out.", MessageType.Info);
 
+            var unlocksBlocks = new System.Collections.Generic.List<int>();
+            foreach (BuilderBlock other in builder.GetComponentsInChildren<BuilderBlock>(false))
+            {
+                if (other != block && other.GetValidKeyBlockIds().Contains(block.BlockId))
+                    unlocksBlocks.Add(other.BlockId);
+            }
+            if (unlocksBlocks.Count > 0)
+                EditorGUILayout.HelpBox($"Acts as a Key for Block(s): {string.Join(", ", unlocksBlocks.ConvertAll(id => "#" + id))}.", MessageType.Info);
+
             if (!builder.ValidateBlocks(out string blockError))
                 EditorGUILayout.HelpBox(blockError, MessageType.Error);
         }

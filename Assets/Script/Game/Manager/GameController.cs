@@ -96,7 +96,10 @@ public class GameController : MonoBehaviour
         MoveResult result = BoardState.TryMove(blockId, direction, steps);
         _boardView.ApplyMove(result);
         if (result.ExitedBoard)
+            {
             _boardView.RefreshBlockStates(BoardState);
+            _boardView.RefreshExits(BoardState);
+        }
 
         if (result.ResultingStatus == GameStatus.Won)
         {

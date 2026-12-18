@@ -663,20 +663,26 @@ public class LevelBuilder : MonoBehaviour
         Vector2Int centerCell = BoardView.GetCenterCellOffset(block.Cells);
         Vector3 iconLocalPos = new Vector3(centerCell.x * _cellSize, centerCell.y * _cellSize, 0f);
 
-        if (keyIds.Contains(block.BlockId) && _keyIconSprite != null)
+        bool hasKey = keyIds.Contains(block.BlockId) && _keyIconSprite != null;
+        List<int> lockKeys = block.GetValidKeyBlockIds();
+        bool hasLocks = lockKeys.Count > 0 && _lockIconSprite != null;
+        int totalIcons = (hasKey ? 1 : 0) + (hasLocks ? lockKeys.Count : 0);
+        int slotIndex = 0;
+
+        if (hasKey)
         {
             Color keyColor = pairColors.TryGetValue(block.BlockId, out Color c) ? c : Color.white;
-            SpawnBuilderBlockIcon(block.transform, iconLocalPos, _keyIconSprite, template, keyColor, "__KeyIcon");
+            BoardView.GetLockIconSlot(slotIndex++, totalIcons, _cellSize, _keyLockIconScale, out Vector3 slotOffset, out float iconSize);
+            SpawnBuilderBlockIcon(block.transform, iconLocalPos + slotOffset, _keyIconSprite, template, keyColor, "__KeyIcon", iconSize);
         }
 
-        List<int> lockKeys = block.GetValidKeyBlockIds();
-        if (lockKeys.Count > 0 && _lockIconSprite != null)
+        if (hasLocks)
         {
             for (int k = 0; k < lockKeys.Count; k++)
             {
                 int keyId = lockKeys[k];
                 Color lockColor = pairColors.TryGetValue(keyId, out Color c) ? c : Color.white;
-                BoardView.GetLockIconSlot(k, lockKeys.Count, _cellSize, _keyLockIconScale, out Vector3 slotOffset, out float iconSize);
+                BoardView.GetLockIconSlot(slotIndex++, totalIcons, _cellSize, _keyLockIconScale, out Vector3 slotOffset, out float iconSize);
                 SpawnBuilderBlockIcon(block.transform, iconLocalPos + slotOffset, _lockIconSprite, template, lockColor, $"__LockIcon_{keyId}", iconSize);
             }
         }

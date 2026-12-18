@@ -38,7 +38,8 @@ public class ColorCatalog : ScriptableObject
         new ColorEntry { blockColor = BlockColor.Purple, color = new Color(0.65f, 0.30f, 0.85f, 1f) },
         new ColorEntry { blockColor = BlockColor.Orange, color = new Color(0.95f, 0.50f, 0.15f, 1f) },
         new ColorEntry { blockColor = BlockColor.Pink, color = new Color(0.98f, 0.45f, 0.72f, 1f) },
-        new ColorEntry { blockColor = BlockColor.White, color = Color.white }
+        new ColorEntry { blockColor = BlockColor.White, color = Color.white },
+        new ColorEntry { blockColor = BlockColor.Magenta, color = Color.magenta },
     };
 
     public Color WallColor => _wallColor;

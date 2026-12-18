@@ -138,6 +138,16 @@ public class BoardState
         return false;
     }
 
+    public bool HasBlocksOfColor(BlockColor color)
+    {
+        for (int i = 0; i < _blocks.Count; i++)
+        {
+            if (_blocks[i].Color == color)
+                return true;
+        }
+        return false;
+    }
+
     public int GetMaxInsideSteps(int blockId, MoveDirection direction)
     {
         BlockData block = GetBlock(blockId);

@@ -42,15 +42,16 @@ public class BoardView : MonoBehaviour
         public bool OverlapsActiveExit;
     }
 
-    private struct LockIconEntry
+    private struct BlockIconEntry
     {
+        public bool IsKey;
         public int KeyBlockId;
         public GameObject IconObject;
         public Vector3 CenterPos;
     }
 
     private readonly Dictionary<int, Transform> _blockRoots = new Dictionary<int, Transform>();
-    private readonly Dictionary<int, List<LockIconEntry>> _lockIcons = new Dictionary<int, List<LockIconEntry>>();
+    private readonly Dictionary<int, List<BlockIconEntry>> _blockIcons = new Dictionary<int, List<BlockIconEntry>>();
     private readonly Dictionary<Vector2Int, GameObject> _wallCells = new Dictionary<Vector2Int, GameObject>();
     private readonly List<PulseTarget> _nextGhostPreviews = new List<PulseTarget>();
     private Transform _exitsRoot;
@@ -114,7 +115,7 @@ public class BoardView : MonoBehaviour
         {
             Destroy(blockRoot.gameObject);
             _blockRoots.Remove(result.BlockId);
-            _lockIcons.Remove(result.BlockId);
+            _blockIcons.Remove(result.BlockId);
         }
         else
         {
@@ -124,18 +125,18 @@ public class BoardView : MonoBehaviour
 
     public void RefreshBlockStates(BoardState board)
     {
-        if (board == null || _lockIcons.Count == 0)
+        if (board == null || _blockIcons.Count == 0)
             return;
 
-        var emptyLockBlockIds = new List<int>();
-        foreach (var pair in _lockIcons)
+        var emptyIconBlockIds = new List<int>();
+        foreach (var pair in _blockIcons)
         {
-            List<LockIconEntry> entries = pair.Value;
+            List<BlockIconEntry> entries = pair.Value;
             int prevCount = entries.Count;
 
             for (int i = entries.Count - 1; i >= 0; i--)
             {
-                if (board.GetBlock(entries[i].KeyBlockId) != null)
+                if (entries[i].IsKey || board.GetBlock(entries[i].KeyBlockId) != null)
                     continue;
 
                 if (entries[i].IconObject != null)
@@ -145,13 +146,13 @@ public class BoardView : MonoBehaviour
 
             if (entries.Count == 0)
             {
-                emptyLockBlockIds.Add(pair.Key);
+                emptyIconBlockIds.Add(pair.Key);
             }
             else if (entries.Count != prevCount)
             {
                 for (int i = 0; i < entries.Count; i++)
                 {
-                    LockIconEntry entry = entries[i];
+                    BlockIconEntry entry = entries[i];
                     if (entry.IconObject == null)
                         continue;
 
@@ -162,14 +163,14 @@ public class BoardView : MonoBehaviour
             }
         }
 
-        for (int i = 0; i < emptyLockBlockIds.Count; i++)
-            _lockIcons.Remove(emptyLockBlockIds[i]);
+        for (int i = 0; i < emptyIconBlockIds.Count; i++)
+            _blockIcons.Remove(emptyIconBlockIds[i]);
     }
 
     public void Clear()
     {
         _blockRoots.Clear();
-        _lockIcons.Clear();
+        _blockIcons.Clear();
         _wallCells.Clear();
         _nextGhostPreviews.Clear();
         _exitsRoot = null;
@@ -276,6 +277,9 @@ public class BoardView : MonoBehaviour
         for (int i = 0; i < board.Exits.Count; i++)
         {
             ExitData exit = board.Exits[i];
+            if (!board.HasBlocksOfColor(exit.Color))
+                continue;
+
             Color exitColor = GetUnityColor(exit.Color);
 
             for (int s = 0; s < exit.Size; s++)
@@ -294,7 +298,7 @@ public class BoardView : MonoBehaviour
         for (int i = 0; i < board.Exits.Count; i++)
         {
             ExitData exit = board.Exits[i];
-            if (!exit.IsGhostExit)
+            if (!exit.IsGhostExit || !board.HasBlocksOfColor(exit.Color))
                 continue;
 
             Color exitColor = GetUnityColor(exit.Color);
@@ -307,7 +311,7 @@ public class BoardView : MonoBehaviour
         for (int i = 0; i < board.Exits.Count; i++)
         {
             ExitData exit = board.Exits[i];
-            if (!exit.IsGhostExit)
+            if (!exit.IsGhostExit || !board.HasBlocksOfColor(exit.Color))
                 continue;
 
             Color exitColor = GetUnityColor(exit.Color);
@@ -387,45 +391,61 @@ public class BoardView : MonoBehaviour
             Vector2Int centerCell = GetCenterCellOffset(block.Cells);
             Vector3 iconPos = GridToLocal(centerCell.x, centerCell.y);
 
-            if (board.IsKeyBlock(block.Id) && _keyIconSprite != null)
-            {
-                Color keyColor = pairColors.TryGetValue(block.Id, out Color c) ? c : Color.white;
-                SpawnCenterIcon(blockRoot, iconPos, _keyIconSprite, keyColor, "KeyIcon");
-            }
-
+            bool hasKey = board.IsKeyBlock(block.Id) && _keyIconSprite != null;
+            var remainingKeys = new List<int>();
             if (board.IsBlockLocked(block.Id) && _lockIconSprite != null)
             {
-                var remainingKeys = new List<int>();
                 for (int k = 0; k < block.KeyBlockIds.Count; k++)
                 {
                     int keyId = block.KeyBlockIds[k];
                     if (keyId > 0 && board.GetBlock(keyId) != null)
                         remainingKeys.Add(keyId);
                 }
+            }
 
-                if (remainingKeys.Count > 0)
+            int totalIcons = (hasKey ? 1 : 0) + remainingKeys.Count;
+            if (totalIcons > 0)
+            {
+                var entries = new List<BlockIconEntry>(totalIcons);
+                int slotIndex = 0;
+
+                if (hasKey)
                 {
-                    var entries = new List<LockIconEntry>(remainingKeys.Count);
-                    for (int k = 0; k < remainingKeys.Count; k++)
+                    Color keyColor = pairColors.TryGetValue(block.Id, out Color c) ? c : Color.white;
+                    GetLockIconSlot(slotIndex++, totalIcons, _cellSize, _keyLockIconScale, out Vector3 slotOffset, out float iconSize);
+                    GameObject keyIcon = SpawnCenterIcon(blockRoot, iconPos + slotOffset, _keyIconSprite, keyColor, "KeyIcon", iconSize);
+                    if (keyIcon != null)
                     {
-                        int keyId = remainingKeys[k];
-                        Color lockColor = pairColors.TryGetValue(keyId, out Color c) ? c : Color.white;
-                        GetLockIconSlot(k, remainingKeys.Count, _cellSize, _keyLockIconScale, out Vector3 slotOffset, out float iconSize);
-                        GameObject lockIcon = SpawnCenterIcon(blockRoot, iconPos + slotOffset, _lockIconSprite, lockColor, $"LockIcon_{keyId}", iconSize);
-                        if (lockIcon != null)
+                        entries.Add(new BlockIconEntry
                         {
-                            entries.Add(new LockIconEntry
-                            {
-                                KeyBlockId = keyId,
-                                IconObject = lockIcon,
-                                CenterPos = iconPos
-                            });
-                        }
+                            IsKey = true,
+                            KeyBlockId = block.Id,
+                            IconObject = keyIcon,
+                            CenterPos = iconPos
+                        });
                     }
-
-                    if (entries.Count > 0)
-                        _lockIcons[block.Id] = entries;
                 }
+
+                for (int k = 0; k < remainingKeys.Count; k++)
+                {
+                    int keyId = remainingKeys[k];
+                    Color lockColor = pairColors.TryGetValue(keyId, out Color c) ? c : Color.white;
+                    GetLockIconSlot(slotIndex++, totalIcons, _cellSize, _keyLockIconScale, out Vector3 slotOffset, out float iconSize);
+                    GameObject lockIcon = SpawnCenterIcon(blockRoot, iconPos + slotOffset, _lockIconSprite, lockColor, $"LockIcon_{keyId}", iconSize);
+                    if (lockIcon != null)
+                    {
+                        entries.Add(new BlockIconEntry
+                        {
+                            IsKey = false,
+                            KeyBlockId = keyId,
+                            IconObject = lockIcon,
+                            CenterPos = iconPos
+                        });
+                    }
+                }
+
+                if (entries.Count > 0)
+                    _blockIcons[block.Id] = entries;
             }
 
             _blockRoots[block.Id] = blockRoot;

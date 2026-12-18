@@ -113,7 +113,10 @@ public class LevelTester : MonoBehaviour
         MoveResult result = _boardState.TryMove(blockId, direction, steps);
         _boardView.ApplyMove(result);
         if (result.ExitedBoard)
+        {
             _boardView.RefreshBlockStates(_boardState);
+            _boardView.RefreshExits(_boardState);
+        }
 
         if (result.ResultingStatus == GameStatus.Won)
         {
