@@ -1,15 +1,17 @@
 using System;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
+
 public class UIWinPanel : MonoBehaviour
 {
     [SerializeField] private TMP_Text _timeFinishedText;
-    [SerializeField] private Button _nextLevelButton;
-    [SerializeField] private Button _replayButton;
+    [SerializeField] private UnityEngine.UI.Button _nextLevelButton;
+    [SerializeField] private UnityEngine.UI.Button _replayButton;
+    [SerializeField] private UnityEngine.UI.Button _backButton;
 
     public event Action OnNextLevelClicked;
     public event Action OnReplayClicked;
+    public event Action OnBackClicked;
 
     private void OnEnable()
     {
@@ -18,6 +20,9 @@ public class UIWinPanel : MonoBehaviour
 
         if (_replayButton != null)
             _replayButton.onClick.AddListener(HandleReplayClicked);
+
+        if (_backButton != null)
+            _backButton.onClick.AddListener(HandleBackClicked);
     }
 
     private void OnDisable()
@@ -27,6 +32,9 @@ public class UIWinPanel : MonoBehaviour
 
         if (_replayButton != null)
             _replayButton.onClick.RemoveListener(HandleReplayClicked);
+
+        if (_backButton != null)
+            _backButton.onClick.RemoveListener(HandleBackClicked);
     }
 
     public void SetNextLevelVisible(bool visible)
@@ -48,4 +56,5 @@ public class UIWinPanel : MonoBehaviour
 
     private void HandleNextLevelClicked() => OnNextLevelClicked?.Invoke();
     private void HandleReplayClicked() => OnReplayClicked?.Invoke();
+    private void HandleBackClicked() => OnBackClicked?.Invoke();
 }

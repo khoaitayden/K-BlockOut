@@ -307,6 +307,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UIMenuPanel
   _resumeButton: {fileID: 1811931555}
   _replayButton: {fileID: 2102511485}
+  _backButton: {fileID: 1396674522}
 --- !u!114 &146646199
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -482,6 +483,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UILosePanel
   _retryButton: {fileID: 1735286032}
+  _backButton: {fileID: 731860966}
 --- !u!114 &318768490
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -634,7 +636,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
-  m_BackGroundColor: {r: 0.043137256, g: 0.23137255, b: 0.18039216, a: 1}
+  m_BackGroundColor: {r: 0.16862746, g: 0.43137255, b: 0.26666668, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -2472,6 +2474,7 @@ MonoBehaviour:
   _cellSize: 1
   _blockOutlineThickness: 0.05
   _boardOutlineThickness: 0.08
+  _wallInlineThickness: 0.06
   _ghostNextPulseSpeed: 3
   _ghostNextPulseScale: 0.08
   _ghostNextPulseAlpha: 0.2
@@ -3033,6 +3036,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UIController
   _gameController: {fileID: 1531635533}
   _hudController: {fileID: 63735329}
+  _mainMenuSceneName: MainMenuScene
   _hudPanel: {fileID: 63735325}
   _winPanel: {fileID: 1617815862}
   _losePanel: {fileID: 318768489}
@@ -3718,6 +3722,7 @@ MonoBehaviour:
   _timeFinishedText: {fileID: 1114671917}
   _nextLevelButton: {fileID: 2127945648}
   _replayButton: {fileID: 869870863}
+  _backButton: {fileID: 1449417046}
 --- !u!114 &1617815863
 MonoBehaviour:
   m_ObjectHideFlags: 0

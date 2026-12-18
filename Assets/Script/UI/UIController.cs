@@ -1,9 +1,11 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class UIController : MonoBehaviour
 {
     [SerializeField] private GameController _gameController;
     [SerializeField] private UIHUDController _hudController;
+    [SerializeField] private string _mainMenuSceneName = "MaiinMenuScene";
 
     [Header("Panels")]
     [SerializeField] private GameObject _hudPanel;
@@ -33,18 +35,20 @@ public class UIController : MonoBehaviour
         {
             _winPanel.OnNextLevelClicked += HandleNextLevelClicked;
             _winPanel.OnReplayClicked += HandleReplayClicked;
+            _winPanel.OnBackClicked += HandleBackToMainMenuClicked;
         }
 
         if (_losePanel != null)
         {
             _losePanel.OnRetryClicked += HandleReplayClicked;
-            _losePanel.OnMenuClicked += HandleMenuClicked;
+            _losePanel.OnBackClicked += HandleBackToMainMenuClicked;
         }
 
         if (_menuPanel != null)
         {
             _menuPanel.OnResumeClicked += HandleResumeClicked;
             _menuPanel.OnReplayClicked += HandleReplayClicked;
+            _menuPanel.OnBackClicked += HandleBackToMainMenuClicked;
         }
     }
 
@@ -67,18 +71,20 @@ public class UIController : MonoBehaviour
         {
             _winPanel.OnNextLevelClicked -= HandleNextLevelClicked;
             _winPanel.OnReplayClicked -= HandleReplayClicked;
+            _winPanel.OnBackClicked -= HandleBackToMainMenuClicked;
         }
 
         if (_losePanel != null)
         {
             _losePanel.OnRetryClicked -= HandleReplayClicked;
-            _losePanel.OnMenuClicked -= HandleMenuClicked;
+            _losePanel.OnBackClicked -= HandleBackToMainMenuClicked;
         }
 
         if (_menuPanel != null)
         {
             _menuPanel.OnResumeClicked -= HandleResumeClicked;
             _menuPanel.OnReplayClicked -= HandleReplayClicked;
+            _menuPanel.OnBackClicked -= HandleBackToMainMenuClicked;
         }
     }
 
@@ -181,6 +187,13 @@ public class UIController : MonoBehaviour
     private void HandleResumeClicked()
     {
         CloseMenu();
+    }
+
+    private void HandleBackToMainMenuClicked()
+    {
+        Time.timeScale = 1f;
+        if (!string.IsNullOrWhiteSpace(_mainMenuSceneName))
+            SceneManager.LoadScene(_mainMenuSceneName);
     }
 
     private void SyncToBoardState(BoardState board)
