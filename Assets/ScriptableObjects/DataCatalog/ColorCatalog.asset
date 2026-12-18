@@ -15,6 +15,7 @@ MonoBehaviour:
   _defaultColor: {r: 1, g: 1, b: 1, a: 1}
   _wallColor: {r: 0.13207549, g: 0.13207549, b: 0.13207549, a: 1}
   _blockOutlineColor: {r: 0.024, g: 0.024, b: 0.031, a: 1}
+  _boardOutlineColor: {r: 0.024, g: 0.024, b: 0.031, a: 1}
   _boardCellColorA: {r: 0.18, g: 0.2, b: 0.25, a: 1}
   _boardCellColorB: {r: 0.24, g: 0.26, b: 0.32, a: 1}
   _keyLockColors:

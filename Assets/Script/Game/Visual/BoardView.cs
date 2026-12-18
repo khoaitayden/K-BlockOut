@@ -11,6 +11,8 @@ public class BoardView : MonoBehaviour
     [SerializeField] private ColorCatalog _colorCatalog;
     [SerializeField] private float _cellSize = 1f;
     [SerializeField] private float _blockOutlineThickness = 0.06f;
+    [SerializeField] private float _boardOutlineThickness = 0.08f;
+    [SerializeField] private float _wallInlineThickness = 0.06f;
 
     [Header("Ghost Exit Next Pulse")]
     [SerializeField] private float _ghostNextPulseSpeed = 3f;
@@ -56,6 +58,7 @@ public class BoardView : MonoBehaviour
     private readonly List<PulseTarget> _nextGhostPreviews = new List<PulseTarget>();
     private Dictionary<int, Color> _cachedKeyLockColors;
     private Transform _exitsRoot;
+    private Transform _wallInlineRoot;
 
     private void Update()
     {
@@ -101,6 +104,7 @@ public class BoardView : MonoBehaviour
 
         SpawnBackground(board);
         SpawnBorder(board);
+        DrawBoardOutline(board);
         SpawnBlocks(board, randomizeKeyLockColors, reuseKeyLockColors);
     }
 
@@ -175,6 +179,7 @@ public class BoardView : MonoBehaviour
         _wallCells.Clear();
         _nextGhostPreviews.Clear();
         _exitsRoot = null;
+        _wallInlineRoot = null;
 
         for (int i = transform.childCount - 1; i >= 0; i--)
         {
@@ -207,10 +212,13 @@ public class BoardView : MonoBehaviour
             0f);
         Vector3 worldCenter = transform.TransformPoint(localCenter);
 
+        float outlineExtent = (_cellPrefab != null || _wallCellPrefab != null)
+            ? Mathf.Max(0f, _boardOutlineThickness) * 2f
+            : 0f;
         Vector3 lossyScale = transform.lossyScale;
         Vector3 worldSize = new Vector3(
-            (board.Width + 2) * _cellSize * Mathf.Abs(lossyScale.x),
-            (board.Height + 2) * _cellSize * Mathf.Abs(lossyScale.y),
+            ((board.Width + 2) * _cellSize + outlineExtent) * Mathf.Abs(lossyScale.x),
+            ((board.Height + 2) * _cellSize + outlineExtent) * Mathf.Abs(lossyScale.y),
             0f);
 
         return new Bounds(worldCenter, worldSize);
@@ -256,6 +264,130 @@ public class BoardView : MonoBehaviour
         _exitsRoot = new GameObject("Exits").transform;
         _exitsRoot.SetParent(transform, false);
         RefreshExits(board);
+    }
+
+    private void DrawBoardOutline(BoardState board)
+    {
+        float thickness = Mathf.Max(0f, _boardOutlineThickness);
+        GameObject outlinePrefab = GetOutlinePrefab();
+        if (thickness <= 0f || outlinePrefab == null || board.Width <= 0 || board.Height <= 0)
+            return;
+
+        Color outlineColor = GetBoardOutlineColor();
+
+        float boardWidth = (board.Width + 2) * _cellSize;
+        float boardHeight = (board.Height + 2) * _cellSize;
+        float centerX = (board.Width - 1) * 0.5f * _cellSize;
+        float centerY = (board.Height - 1) * 0.5f * _cellSize;
+        float halfSpanX = boardWidth * 0.5f + thickness * 0.5f;
+        float halfSpanY = boardHeight * 0.5f + thickness * 0.5f;
+
+        var outlineRoot = new GameObject("BoardOutline").transform;
+        outlineRoot.SetParent(transform, false);
+
+        Vector2 horizontalSize = new Vector2(boardWidth + thickness * 2f, thickness);
+        Vector2 verticalSize = new Vector2(thickness, boardHeight);
+
+        SpawnCell(outlinePrefab, outlineRoot, new Vector3(centerX, centerY + halfSpanY, 0f), horizontalSize, outlineColor, 2, "BoardOutline_Top");
+        SpawnCell(outlinePrefab, outlineRoot, new Vector3(centerX, centerY - halfSpanY, 0f), horizontalSize, outlineColor, 2, "BoardOutline_Bottom");
+        SpawnCell(outlinePrefab, outlineRoot, new Vector3(centerX - halfSpanX, centerY, 0f), verticalSize, outlineColor, 2, "BoardOutline_Left");
+        SpawnCell(outlinePrefab, outlineRoot, new Vector3(centerX + halfSpanX, centerY, 0f), verticalSize, outlineColor, 2, "BoardOutline_Right");
+    }
+
+    private void DrawWallInline(BoardState board)
+    {
+        if (_wallInlineRoot != null)
+        {
+            for (int i = _wallInlineRoot.childCount - 1; i >= 0; i--)
+                Destroy(_wallInlineRoot.GetChild(i).gameObject);
+        }
+
+        float thickness = Mathf.Clamp(_wallInlineThickness, 0f, _cellSize * 0.45f);
+        GameObject outlinePrefab = GetOutlinePrefab();
+        if (thickness <= 0f || outlinePrefab == null || board.Width <= 0 || board.Height <= 0)
+            return;
+
+        if (_wallInlineRoot == null)
+        {
+            _wallInlineRoot = new GameObject("WallInline").transform;
+            _wallInlineRoot.SetParent(transform, false);
+        }
+
+        var occupiedWalls = new HashSet<Vector2Int>();
+        for (int y = -1; y <= board.Height; y++)
+        {
+            for (int x = -1; x <= board.Width; x++)
+            {
+                bool isBorder = x == -1 || x == board.Width || y == -1 || y == board.Height;
+                if (!isBorder)
+                    continue;
+
+                var pos = new Vector2Int(x, y);
+                if (_wallCells.TryGetValue(pos, out GameObject wall))
+                {
+                    if (wall != null && wall.activeSelf)
+                        occupiedWalls.Add(pos);
+                }
+                else
+                {
+                    occupiedWalls.Add(pos);
+                }
+            }
+        }
+
+        Color inlineColor = GetBoardOutlineColor();
+        float edgeOffset = (_cellSize - thickness) * 0.5f;
+
+        foreach (Vector2Int cell in occupiedWalls)
+        {
+            Vector3 center = GridToLocal(cell.x, cell.y);
+
+            for (int d = 0; d < CardinalDirs.Length; d++)
+            {
+                Vector2Int dir = CardinalDirs[d];
+                Vector2Int neighbor = cell + dir;
+
+                if (neighbor.x < -1 || neighbor.x > board.Width || neighbor.y < -1 || neighbor.y > board.Height)
+                    continue;
+
+                if (occupiedWalls.Contains(neighbor))
+                    continue;
+
+                Vector2 size = dir.x == 0 ? new Vector2(_cellSize, thickness) : new Vector2(thickness, _cellSize);
+                Vector3 offset = new Vector3(dir.x * edgeOffset, dir.y * edgeOffset, 0f);
+                SpawnCell(outlinePrefab, _wallInlineRoot, center + offset, size, inlineColor, 2, $"WallInline_{cell.x}_{cell.y}_{d}");
+            }
+
+            for (int cy = -1; cy <= 1; cy += 2)
+            {
+                for (int cx = -1; cx <= 1; cx += 2)
+                {
+                    Vector2Int diag = new Vector2Int(cell.x + cx, cell.y + cy);
+                    if (diag.x < 0 || diag.x >= board.Width || diag.y < 0 || diag.y >= board.Height)
+                        continue;
+
+                    if (occupiedWalls.Contains(new Vector2Int(cell.x + cx, cell.y)) &&
+                        occupiedWalls.Contains(new Vector2Int(cell.x, cell.y + cy)) &&
+                        !occupiedWalls.Contains(diag))
+                    {
+                        Vector3 offset = new Vector3(cx * edgeOffset, cy * edgeOffset, 0f);
+                        SpawnCell(outlinePrefab, _wallInlineRoot, center + offset, new Vector2(thickness, thickness), inlineColor, 2, $"WallInlineCorner_{cell.x}_{cell.y}_{cx}_{cy}");
+                    }
+                }
+            }
+        }
+    }
+
+    private GameObject GetOutlinePrefab()
+    {
+        return _cellPrefab != null ? _cellPrefab : _wallCellPrefab;
+    }
+
+    private Color GetBoardOutlineColor()
+    {
+        return _colorCatalog != null
+            ? _colorCatalog.BoardOutlineColor
+            : new Color(0.024f, 0.024f, 0.031f, 1f);
     }
 
     public void RefreshExits(BoardState board)
@@ -329,6 +461,7 @@ public class BoardView : MonoBehaviour
         }
 
         UpdateGhostPreviewPulse();
+        DrawWallInline(board);
     }
 
     private void SpawnGhostPreviewStep(
