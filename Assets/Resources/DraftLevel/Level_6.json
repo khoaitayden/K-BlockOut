@@ -1,0 +1,42 @@
+{
+    "levelName": "6",
+    "width": 4,
+    "height": 4,
+    "timeLimitSeconds": 133.0,
+    "exits": [
+        {
+            "exitId": 1,
+            "edge": "Left",
+            "color": "Red",
+            "position": 0,
+            "size": 1,
+            "ghostExit": []
+        }
+    ],
+    "blocks": [
+        {
+            "blockId": 1,
+            "color": "Red",
+            "keyBlockId": 0,
+            "keyBlockIds": [],
+            "x": 1,
+            "y": 2,
+            "width": 3,
+            "height": 1,
+            "cells": [
+                {
+                    "x": 0,
+                    "y": 0
+                },
+                {
+                    "x": 1,
+                    "y": 0
+                },
+                {
+                    "x": 2,
+                    "y": 0
+                }
+            ]
+        }
+    ]
+}
