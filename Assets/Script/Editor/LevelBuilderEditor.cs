@@ -11,8 +11,14 @@ public class LevelBuilderEditor : Editor
         DrawDefaultInspector();
         var builder = (LevelBuilder)target;
 
+        if (!builder.HasTimeLimit)
+            EditorGUILayout.HelpBox("No time limit (Time Limit Seconds <= 0).", MessageType.Info);
+
         if (!builder.ValidateExits(out string exitError))
             EditorGUILayout.HelpBox(exitError, MessageType.Error);
+
+        if (!builder.ValidateBlocks(out string blockError))
+            EditorGUILayout.HelpBox(blockError, MessageType.Error);
 
         EditorGUILayout.Space(8);
         EditorGUILayout.BeginHorizontal();
@@ -70,9 +76,12 @@ public class LevelBuilderEditor : Editor
 
     private static void SaveAsNew(LevelBuilder builder, bool clearFirst)
     {
+        string fallbackName = string.IsNullOrWhiteSpace(builder.LevelName)
+            ? "Level"
+            : $"Level_{builder.LevelName.Trim()}";
         string defaultName = !clearFirst && builder.CurrentLevelJson != null
             ? builder.CurrentLevelJson.name
-            : $"Level_{builder.LevelNumber:00}";
+            : fallbackName;
 
         string assetPath = EditorUtility.SaveFilePanelInProject(
             clearFirst ? "New Level JSON" : "Export New Level JSON",

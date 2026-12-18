@@ -16,10 +16,16 @@ public class BuilderBlock : MonoBehaviour
 {
     public int BlockId = 1;
     public BlockColor Color = BlockColor.Red;
+    public List<int> KeyBlockIds = new List<int>();
     public List<Vector2Int> Cells = new List<Vector2Int> { Vector2Int.zero };
 
     private void OnValidate()
     {
+        if (KeyBlockIds == null)
+            KeyBlockIds = new List<int>();
+        for (int i = 0; i < KeyBlockIds.Count; i++)
+            KeyBlockIds[i] = Mathf.Max(0, KeyBlockIds[i]);
+
         if (Cells == null || Cells.Count == 0)
             Cells = new List<Vector2Int> { Vector2Int.zero };
 
@@ -198,6 +204,24 @@ public class BuilderBlock : MonoBehaviour
         };
     }
 
+    public List<int> GetValidKeyBlockIds(bool includeSelf = false)
+    {
+        var result = new List<int>();
+        if (KeyBlockIds == null)
+            return result;
+
+        for (int i = 0; i < KeyBlockIds.Count; i++)
+        {
+            int keyId = KeyBlockIds[i];
+            if (keyId <= 0 || (!includeSelf && keyId == BlockId) || result.Contains(keyId))
+                continue;
+
+            result.Add(keyId);
+        }
+
+        return result;
+    }
+
     public BlockData ToBlockData(float cellSize)
     {
         SyncCellsFromChildren(cellSize);
@@ -221,6 +245,6 @@ public class BuilderBlock : MonoBehaviour
         for (int i = 0; i < Cells.Count; i++)
             cellDataList.Add(new CellData(Cells[i].x - minX, Cells[i].y - minY));
 
-        return new BlockData(BlockId, Color, pos.x + minX, pos.y + minY, cellDataList);
+        return new BlockData(BlockId, Color, pos.x + minX, pos.y + minY, cellDataList, GetValidKeyBlockIds(includeSelf: true));
     }
 }

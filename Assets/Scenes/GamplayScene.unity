@@ -364,8 +364,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelManager
   _levelJsons:
   - {fileID: 4900000, guid: 74fac2d595a79effab8cd19d955a9bff, type: 3}
+  - {fileID: 4900000, guid: 54e65abe7d4ff530daa1d59723910e2c, type: 3}
   - {fileID: 4900000, guid: a10c0a4597ee41722b5124baea3f71fa, type: 3}
-  - {fileID: 4900000, guid: d3f2d4e6cbca45db4b578340449dd344, type: 3}
+  - {fileID: 4900000, guid: 2514a9a2f2393b2b6ace2e2ea7bc49ff, type: 3}
+  - {fileID: 4900000, guid: d9a3afed2a47a7721b676d133f051d01, type: 3}
+  - {fileID: 4900000, guid: 723f28eddf219a50d86b750363f44605, type: 3}
+  - {fileID: 4900000, guid: faf4081cd3c84f8cb82a3e70c6ea26e9, type: 3}
+  - {fileID: 4900000, guid: dab26a2e0bc94050780c9fea7af2dca6, type: 3}
+  - {fileID: 4900000, guid: 3353836bc7e3a53948ebaffb75a2536b, type: 3}
+  - {fileID: 4900000, guid: 5381f90a12b6599f192e5f3360316fcf, type: 3}
 --- !u!4 &149888683
 Transform:
   m_ObjectHideFlags: 0
@@ -2464,6 +2471,13 @@ MonoBehaviour:
   _colorCatalog: {fileID: 11400000, guid: dca7f1e5617425df2bce7561bbb0e8f7, type: 2}
   _cellSize: 1
   _blockOutlineThickness: 0.05
+  _ghostNextPulseSpeed: 3
+  _ghostNextPulseScale: 0.08
+  _ghostNextPulseAlpha: 0.2
+  _ghostOverlapPeakAlpha: 0.85
+  _keyIconSprite: {fileID: 21300000, guid: 927261e1f4b401951b10245891e6547d, type: 3}
+  _lockIconSprite: {fileID: 21300000, guid: 7b435c873d24453a18698863f23014ac, type: 3}
+  _keyLockIconScale: 0.8
 --- !u!4 &1125342775
 Transform:
   m_ObjectHideFlags: 0
@@ -3561,6 +3575,7 @@ MonoBehaviour:
   _boardView: {fileID: 1125342774}
   _blocksDragController: {fileID: 1531635535}
   _cameraController: {fileID: 519420033}
+  _startLevelName: 
   _startLevelIndex: 0
 --- !u!4 &1531635534
 Transform:
@@ -3684,6 +3699,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 41912a31fcb7a443da35035271da26e6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIWinPanel
+  _timeFinishedText: {fileID: 1114671917}
   _nextLevelButton: {fileID: 2127945648}
   _replayButton: {fileID: 869870863}
 --- !u!114 &1617815863

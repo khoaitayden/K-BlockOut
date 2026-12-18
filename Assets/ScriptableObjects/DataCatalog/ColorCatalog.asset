@@ -17,9 +17,15 @@ MonoBehaviour:
   _blockOutlineColor: {r: 0.024, g: 0.024, b: 0.031, a: 1}
   _boardCellColorA: {r: 0.18, g: 0.2, b: 0.25, a: 1}
   _boardCellColorB: {r: 0.24, g: 0.26, b: 0.32, a: 1}
+  _keyLockColors:
+  - {r: 0, g: 1, b: 0, a: 1}
+  - {r: 0, g: 0, b: 1, a: 1}
+  - {r: 0, g: 0.3921569, b: 0, a: 1}
+  - {r: 0, g: 1, b: 1, a: 1}
+  - {r: 1, g: 0, b: 0, a: 1}
   _colors:
   - blockColor: 1
-    color: {r: 0.9, g: 0.25, b: 0.25, a: 1}
+    color: {r: 0.6320754, g: 0, b: 0, a: 1}
   - blockColor: 2
     color: {r: 0.25, g: 0.5, b: 0.95, a: 1}
   - blockColor: 3
@@ -30,3 +36,9 @@ MonoBehaviour:
     color: {r: 0.65, g: 0.3, b: 0.85, a: 1}
   - blockColor: 6
     color: {r: 0.95, g: 0.5, b: 0.15, a: 1}
+  - blockColor: 7
+    color: {r: 0.98, g: 0.45, b: 0.72, a: 1}
+  - blockColor: 8
+    color: {r: 1, g: 1, b: 1, a: 1}
+  - blockColor: 9
+    color: {r: 1, g: 0, b: 1.0000001, a: 1}

@@ -26,7 +26,7 @@ public static class LevelParser
 
         var level = new LevelData
         {
-            LevelNumber = dto.levelNumber,
+            LevelName = dto.levelName ?? string.Empty,
             Width = dto.width,
             Height = dto.height,
             TimeLimitSeconds = dto.timeLimitSeconds
@@ -45,7 +45,7 @@ public static class LevelParser
 
         var dto = new LevelJsonDto
         {
-            levelNumber = level.LevelNumber,
+            levelName = level.LevelName ?? string.Empty,
             width = level.Width,
             height = level.Height,
             timeLimitSeconds = level.TimeLimitSeconds
@@ -81,10 +81,23 @@ public static class LevelParser
 
         foreach (BlockData block in level.Blocks)
         {
+            var keyIds = new List<int>();
+            if (block.KeyBlockIds != null)
+            {
+                for (int i = 0; i < block.KeyBlockIds.Count; i++)
+                {
+                    int keyId = block.KeyBlockIds[i];
+                    if (keyId > 0 && !keyIds.Contains(keyId))
+                        keyIds.Add(keyId);
+                }
+            }
+
             var blockDto = new BlockJsonDto
             {
                 blockId = block.Id,
                 color = block.Color.ToString(),
+                keyBlockId = keyIds.Count == 1 ? keyIds[0] : 0,
+                keyBlockIds = keyIds,
                 x = block.X,
                 y = block.Y,
                 width = block.Width,
@@ -236,10 +249,107 @@ public static class LevelParser
 
             level.Blocks.Add(block);
         }
+
+        if (!ValidateBlockLocks(level.Blocks, out string lockError))
+            throw new ArgumentException(lockError);
+    }
+
+    public static bool ValidateBlockLocks(IReadOnlyList<BlockData> blocks, out string error)
+    {
+        error = null;
+        if (blocks == null || blocks.Count == 0)
+            return true;
+
+        var byId = new Dictionary<int, BlockData>(blocks.Count);
+        for (int i = 0; i < blocks.Count; i++)
+        {
+            BlockData b = blocks[i];
+            if (!byId.ContainsKey(b.Id))
+                byId.Add(b.Id, b);
+        }
+
+        var visitState = new Dictionary<int, int>(byId.Count);
+        for (int i = 0; i < blocks.Count; i++)
+        {
+            BlockData b = blocks[i];
+            if (b.KeyBlockIds == null || b.KeyBlockIds.Count == 0)
+                continue;
+
+            for (int k = 0; k < b.KeyBlockIds.Count; k++)
+            {
+                int keyId = b.KeyBlockIds[k];
+                if (keyId <= 0)
+                    continue;
+
+                if (keyId == b.Id)
+                {
+                    error = $"Block {b.Id} cannot be locked by itself.";
+                    return false;
+                }
+
+                if (!byId.ContainsKey(keyId))
+                {
+                    error = $"Block {b.Id} references missing Key Block {keyId}.";
+                    return false;
+                }
+            }
+        }
+
+        for (int i = 0; i < blocks.Count; i++)
+        {
+            if (HasLockCycle(blocks[i].Id, byId, visitState, out int cycleNodeId))
+            {
+                error = $"Block {blocks[i].Id} has a circular lock dependency involving Block {cycleNodeId}.";
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool HasLockCycle(
+        int blockId,
+        Dictionary<int, BlockData> byId,
+        Dictionary<int, int> visitState,
+        out int cycleNodeId)
+    {
+        cycleNodeId = 0;
+        if (visitState.TryGetValue(blockId, out int state))
+        {
+            if (state == 1)
+            {
+                cycleNodeId = blockId;
+                return true;
+            }
+            return false;
+        }
+
+        if (!byId.TryGetValue(blockId, out BlockData block))
+            return false;
+
+        visitState[blockId] = 1;
+
+        if (block.KeyBlockIds != null)
+        {
+            for (int i = 0; i < block.KeyBlockIds.Count; i++)
+            {
+                int keyId = block.KeyBlockIds[i];
+                if (keyId <= 0)
+                    continue;
+
+                if (HasLockCycle(keyId, byId, visitState, out cycleNodeId))
+                    return true;
+            }
+        }
+
+        visitState[blockId] = 2;
+        return false;
     }
 
     private static BlockData CreateBlock(BlockJsonDto dto, BlockColor color)
     {
+        List<int> keyIds = ExtractKeyBlockIds(dto);
+
         if (dto.cells != null && dto.cells.Count > 0)
         {
             var cells = new List<CellData>(dto.cells.Count);
@@ -248,13 +358,33 @@ public static class LevelParser
                 cells.Add(new CellData(cell.x, cell.y));
             }
 
-            return new BlockData(dto.blockId, color, dto.x, dto.y, cells);
+            return new BlockData(dto.blockId, color, dto.x, dto.y, cells, keyIds);
         }
 
         if (dto.width > 0 && dto.height > 0)
-            return new BlockData(dto.blockId, color, dto.x, dto.y, dto.width, dto.height);
+            return new BlockData(dto.blockId, color, dto.x, dto.y, dto.width, dto.height, keyIds);
 
         throw new ArgumentException($"Block {dto.blockId} must define either 'cells' or positive 'width'/'height'.");
+    }
+
+    private static List<int> ExtractKeyBlockIds(BlockJsonDto dto)
+    {
+        var keyIds = new List<int>();
+        if (dto.keyBlockIds != null && dto.keyBlockIds.Count > 0)
+        {
+            for (int i = 0; i < dto.keyBlockIds.Count; i++)
+            {
+                int id = dto.keyBlockIds[i];
+                if (id > 0 && !keyIds.Contains(id))
+                    keyIds.Add(id);
+            }
+            return keyIds;
+        }
+
+        if (dto.keyBlockId > 0)
+            keyIds.Add(dto.keyBlockId);
+
+        return keyIds;
     }
 
     private static GridEdge ParseEdge(string value)

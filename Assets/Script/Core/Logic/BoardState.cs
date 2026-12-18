@@ -7,11 +7,13 @@ public class BoardState
     private readonly List<BlockData> _blocks;
     private readonly List<ExitData> _exits;
 
-    public int LevelNumber { get; }
+    public string LevelName { get; }
     public int Width { get; }
     public int Height { get; }
     public float TimeLimitSeconds { get; }
+    public bool HasTimeLimit => TimeLimitSeconds > 0f;
     public float RemainingTime { get; private set; }
+    public float ElapsedTime { get; private set; }
     public GameStatus Status { get; private set; }
 
     public IReadOnlyList<BlockData> Blocks => _blocks;
@@ -22,11 +24,11 @@ public class BoardState
         if (levelData == null)
             throw new ArgumentNullException(nameof(levelData));
 
-        LevelNumber = levelData.LevelNumber;
+        LevelName = levelData.LevelName ?? string.Empty;
         Width = levelData.Width;
         Height = levelData.Height;
         TimeLimitSeconds = levelData.TimeLimitSeconds;
-        RemainingTime = levelData.TimeLimitSeconds;
+        RemainingTime = HasTimeLimit ? levelData.TimeLimitSeconds : 0f;
 
         _grid = new BlockData[Width, Height];
         _exits = new List<ExitData>(levelData.Exits.Count);
@@ -49,7 +51,7 @@ public class BoardState
     {
         var copy = new BoardState(new LevelData
         {
-            LevelNumber = LevelNumber,
+            LevelName = LevelName,
             Width = Width,
             Height = Height,
             TimeLimitSeconds = TimeLimitSeconds,
@@ -58,6 +60,7 @@ public class BoardState
         });
 
         copy.RemainingTime = RemainingTime;
+        copy.ElapsedTime = ElapsedTime;
         copy.Status = Status;
         return copy;
     }
@@ -82,7 +85,13 @@ public class BoardState
 
     public GameStatus TickTimer(float deltaTime)
     {
-        if (Status != GameStatus.Playing || TimeLimitSeconds <= 0f)
+        if (Status != GameStatus.Playing)
+            return Status;
+
+        if (deltaTime > 0f)
+            ElapsedTime += deltaTime;
+
+        if (!HasTimeLimit)
             return Status;
 
         RemainingTime -= deltaTime;
@@ -95,10 +104,54 @@ public class BoardState
         return Status;
     }
 
+    public bool IsBlockLocked(int blockId)
+    {
+        return IsBlockLocked(GetBlock(blockId));
+    }
+
+    private bool IsBlockLocked(BlockData block)
+    {
+        if (block == null || block.KeyBlockIds == null || block.KeyBlockIds.Count == 0)
+            return false;
+
+        for (int i = 0; i < block.KeyBlockIds.Count; i++)
+        {
+            int keyId = block.KeyBlockIds[i];
+            if (keyId > 0 && GetBlock(keyId) != null)
+                return true;
+        }
+
+        return false;
+    }
+
+    public bool IsKeyBlock(int blockId)
+    {
+        if (blockId <= 0)
+            return false;
+
+        for (int i = 0; i < _blocks.Count; i++)
+        {
+            List<int> keys = _blocks[i].KeyBlockIds;
+            if (keys != null && keys.Contains(blockId))
+                return true;
+        }
+        return false;
+    }
+
+    public bool HasBlocksOfColor(BlockColor color)
+    {
+        for (int i = 0; i < _blocks.Count; i++)
+        {
+            if (_blocks[i].Color == color)
+                return true;
+        }
+        return false;
+    }
+
     public int GetMaxInsideSteps(int blockId, MoveDirection direction)
     {
         BlockData block = GetBlock(blockId);
-        if (block == null)
+        if (block == null || IsBlockLocked(block))
             return 0;
 
         return MeasureSlide(block, direction, out _, out _);
@@ -107,7 +160,7 @@ public class BoardState
     public bool CanExit(int blockId, MoveDirection direction)
     {
         BlockData block = GetBlock(blockId);
-        if (block == null)
+        if (block == null || IsBlockLocked(block))
             return false;
 
         MeasureSlide(block, direction, out ExitData exit, out _);
@@ -137,6 +190,9 @@ public class BoardState
         BlockData block = GetBlock(blockId);
         if (block == null)
             return MoveResult.Invalid(blockId, direction, MoveFailureReason.BlockNotFound, Status);
+
+        if (IsBlockLocked(block))
+            return MoveResult.Invalid(blockId, direction, MoveFailureReason.BlockedByLock, Status);
 
         if (requestedSteps <= 0)
             return MoveResult.Invalid(blockId, direction, MoveFailureReason.ZeroSteps, Status);

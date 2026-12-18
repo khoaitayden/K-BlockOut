@@ -7,7 +7,10 @@ public enum BlockColor
     Green = 3,
     Yellow = 4,
     Purple = 5,
-    Orange = 6
+    Orange = 6,
+    Pink = 7,
+    White = 8,
+    Magenta = 9
 }
 
 public enum GridEdge
@@ -42,5 +45,6 @@ public enum MoveFailureReason
     BlockedByWall = 4,
     BlockedByBlock = 5,
     WrongExitColor = 6,
-    ExitTooSmall = 7
+    ExitTooSmall = 7,
+    BlockedByLock = 8
 }

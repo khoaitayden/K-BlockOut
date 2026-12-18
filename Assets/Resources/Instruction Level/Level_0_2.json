@@ -1,0 +1,131 @@
+{
+    "levelName": "Tutorial 2",
+    "width": 4,
+    "height": 3,
+    "timeLimitSeconds": 0.0,
+    "exits": [
+        {
+            "exitId": 1,
+            "edge": "Right",
+            "color": "Yellow",
+            "position": 2,
+            "size": 1,
+            "ghostExit": []
+        },
+        {
+            "exitId": 3,
+            "edge": "Left",
+            "color": "Green",
+            "position": 1,
+            "size": 1,
+            "ghostExit": [
+                {
+                    "edge": "Left",
+                    "position": 1,
+                    "size": 1
+                },
+                {
+                    "edge": "Left",
+                    "position": 0,
+                    "size": 1
+                }
+            ]
+        },
+        {
+            "exitId": 4,
+            "edge": "Right",
+            "color": "Blue",
+            "position": 0,
+            "size": 1,
+            "ghostExit": [
+                {
+                    "edge": "Right",
+                    "position": 0,
+                    "size": 1
+                },
+                {
+                    "edge": "Right",
+                    "position": 1,
+                    "size": 1
+                }
+            ]
+        }
+    ],
+    "blocks": [
+        {
+            "blockId": 2,
+            "color": "Blue",
+            "keyBlockId": 0,
+            "keyBlockIds": [],
+            "x": 0,
+            "y": 1,
+            "width": 3,
+            "height": 1,
+            "cells": [
+                {
+                    "x": 1,
+                    "y": 0
+                },
+                {
+                    "x": 2,
+                    "y": 0
+                },
+                {
+                    "x": 0,
+                    "y": 0
+                }
+            ]
+        },
+        {
+            "blockId": 3,
+            "color": "Green",
+            "keyBlockId": 0,
+            "keyBlockIds": [],
+            "x": 1,
+            "y": 0,
+            "width": 3,
+            "height": 1,
+            "cells": [
+                {
+                    "x": 1,
+                    "y": 0
+                },
+                {
+                    "x": 2,
+                    "y": 0
+                },
+                {
+                    "x": 0,
+                    "y": 0
+                }
+            ]
+        },
+        {
+            "blockId": 4,
+            "color": "Yellow",
+            "keyBlockId": 0,
+            "keyBlockIds": [
+                2,
+                3
+            ],
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 1,
+            "cells": [
+                {
+                    "x": 1,
+                    "y": 0
+                },
+                {
+                    "x": 2,
+                    "y": 0
+                },
+                {
+                    "x": 0,
+                    "y": 0
+                }
+            ]
+        }
+    ]
+}

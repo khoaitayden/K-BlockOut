@@ -7,6 +7,7 @@ public class GameController : MonoBehaviour
     [SerializeField] private BoardView _boardView;
     [SerializeField] private BlocksDragController _blocksDragController;
     [SerializeField] private CameraController _cameraController;
+    [SerializeField] private string _startLevelName;
     [SerializeField] private int _startLevelIndex = 0;
 
     public BoardState BoardState { get; private set; }
@@ -20,7 +21,12 @@ public class GameController : MonoBehaviour
     private void Start()
     {
         if (_levelManager != null && _levelManager.LevelCount > 0)
-            LoadLevel(_startLevelIndex);
+        {
+            if (!string.IsNullOrWhiteSpace(_startLevelName))
+                LoadLevel(_startLevelName);
+            else
+                LoadLevel(_startLevelIndex);
+        }
     }
 
     private void Update()
@@ -41,8 +47,17 @@ public class GameController : MonoBehaviour
 
     public void LoadLevel(int index)
     {
+        StartLoadedLevel(_levelManager.LoadLevel(index));
+    }
+
+    public void LoadLevel(string levelName)
+    {
+        StartLoadedLevel(_levelManager.LoadLevel(levelName));
+    }
+
+    private void StartLoadedLevel(LevelData levelData)
+    {
         SetPaused(false);
-        LevelData levelData = _levelManager.LoadLevel(index);
         BoardState = new BoardState(levelData);
         _boardView.Render(BoardState);
 
@@ -80,6 +95,11 @@ public class GameController : MonoBehaviour
 
         MoveResult result = BoardState.TryMove(blockId, direction, steps);
         _boardView.ApplyMove(result);
+        if (result.ExitedBoard)
+            {
+            _boardView.RefreshBlockStates(BoardState);
+            _boardView.RefreshExits(BoardState);
+        }
 
         if (result.ResultingStatus == GameStatus.Won)
         {

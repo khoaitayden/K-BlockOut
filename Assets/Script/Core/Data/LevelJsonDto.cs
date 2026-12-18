@@ -4,7 +4,7 @@ using System.Collections.Generic;
 [Serializable]
 public class LevelJsonDto
 {
-    public int levelNumber;
+    public string levelName;
 
     public int width;
     public int height;
@@ -45,6 +45,8 @@ public class BlockJsonDto
 {
     public int blockId;
     public string color;
+    public int keyBlockId;
+    public List<int> keyBlockIds = new List<int>();
     public int x;
     public int y;
     //Bottom left

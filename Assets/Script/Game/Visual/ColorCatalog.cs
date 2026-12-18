@@ -20,6 +20,15 @@ public class ColorCatalog : ScriptableObject
     [SerializeField] private Color _boardCellColorA = new Color(0.18f, 0.20f, 0.25f, 1f);
     [SerializeField] private Color _boardCellColorB = new Color(0.24f, 0.26f, 0.32f, 1f);
 
+    [Header("Key & Lock Colors")]
+    [SerializeField] private List<Color> _keyLockColors = new List<Color>
+    {
+        Color.white,
+        new Color(1f, 0.85f, 0.25f, 1f),
+        new Color(0.45f, 0.90f, 1f, 1f),
+        new Color(1f, 0.55f, 0.85f, 1f)
+    };
+
     [SerializeField] private List<ColorEntry> _colors = new List<ColorEntry>
     {
         new ColorEntry { blockColor = BlockColor.Red, color = new Color(0.90f, 0.25f, 0.25f, 1f) },
@@ -27,13 +36,33 @@ public class ColorCatalog : ScriptableObject
         new ColorEntry { blockColor = BlockColor.Green, color = new Color(0.25f, 0.80f, 0.35f, 1f) },
         new ColorEntry { blockColor = BlockColor.Yellow, color = new Color(0.95f, 0.80f, 0.20f, 1f) },
         new ColorEntry { blockColor = BlockColor.Purple, color = new Color(0.65f, 0.30f, 0.85f, 1f) },
-        new ColorEntry { blockColor = BlockColor.Orange, color = new Color(0.95f, 0.50f, 0.15f, 1f) }
+        new ColorEntry { blockColor = BlockColor.Orange, color = new Color(0.95f, 0.50f, 0.15f, 1f) },
+        new ColorEntry { blockColor = BlockColor.Pink, color = new Color(0.98f, 0.45f, 0.72f, 1f) },
+        new ColorEntry { blockColor = BlockColor.White, color = Color.white },
+        new ColorEntry { blockColor = BlockColor.Magenta, color = Color.magenta },
     };
 
     public Color WallColor => _wallColor;
     public Color BlockOutlineColor => _blockOutlineColor;
     public Color BoardCellColorA => _boardCellColorA;
     public Color BoardCellColorB => _boardCellColorB;
+    public IReadOnlyList<Color> KeyLockColors => _keyLockColors;
+
+    public static Color GetKeyLockColor(ColorCatalog catalog, int index)
+    {
+        if (catalog != null && catalog._keyLockColors != null && catalog._keyLockColors.Count > 0)
+            return catalog._keyLockColors[Mathf.Abs(index) % catalog._keyLockColors.Count];
+
+        return Color.white;
+    }
+
+    public static Color GetRandomKeyLockColor(ColorCatalog catalog)
+    {
+        if (catalog != null && catalog._keyLockColors != null && catalog._keyLockColors.Count > 0)
+            return catalog._keyLockColors[UnityEngine.Random.Range(0, catalog._keyLockColors.Count)];
+
+        return Color.white;
+    }
 
     public Color GetBoardCellColor(int x, int y)
     {

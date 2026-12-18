@@ -13,7 +13,7 @@ public class LevelBuilder : MonoBehaviour
     private const string BlockCellPrefix = "Cell_";
 
     [Header("Level Info")]
-    [SerializeField] private int _levelNumber = 1;
+    [SerializeField] private string _levelName = "1";
     [SerializeField] private int _width = 4;
     [SerializeField] private int _height = 4;
     [SerializeField] private float _timeLimitSeconds = 60f;
@@ -26,11 +26,17 @@ public class LevelBuilder : MonoBehaviour
     [SerializeField] private ColorCatalog _colorCatalog;
     [SerializeField] private float _cellSize = 1f;
 
+    [Header("Key & Lock")]
+    [SerializeField] private Sprite _keyIconSprite;
+    [SerializeField] private Sprite _lockIconSprite;
+    [SerializeField] private float _keyLockIconScale = 0.65f;
+
     [Header("Working JSON")]
     [SerializeField] private TextAsset _currentLevelJson;
 
-    public int LevelNumber => _levelNumber;
+    public string LevelName => _levelName;
     public float CellSize => _cellSize;
+    public bool HasTimeLimit => _timeLimitSeconds > 0f;
     public bool HasBlocks => GetComponentInChildren<BuilderBlock>(false) != null;
     public TextAsset CurrentLevelJson
     {
@@ -71,7 +77,6 @@ public class LevelBuilder : MonoBehaviour
     {
         _width = Mathf.Max(1, _width);
         _height = Mathf.Max(1, _height);
-        _timeLimitSeconds = Mathf.Max(1f, _timeLimitSeconds);
         _cellSize = Mathf.Max(0.1f, _cellSize);
 
 #if UNITY_EDITOR
@@ -275,11 +280,21 @@ public class LevelBuilder : MonoBehaviour
         return size > 0 && position >= 0 && position + size <= edgeLength;
     }
 
+    public bool ValidateBlocks(out string error)
+    {
+        BuilderBlock[] builderBlocks = GetComponentsInChildren<BuilderBlock>(false);
+        var blocks = new List<BlockData>(builderBlocks.Length);
+        for (int i = 0; i < builderBlocks.Length; i++)
+            blocks.Add(builderBlocks[i].ToBlockData(_cellSize));
+
+        return LevelParser.ValidateBlockLocks(blocks, out error);
+    }
+
     public LevelData BuildLevelData()
     {
         var level = new LevelData
         {
-            LevelNumber = _levelNumber,
+            LevelName = _levelName,
             Width = _width,
             Height = _height,
             TimeLimitSeconds = _timeLimitSeconds
@@ -303,7 +318,7 @@ public class LevelBuilder : MonoBehaviour
     {
         LevelData level = LevelParser.Parse(json);
 
-        _levelNumber = level.LevelNumber;
+        _levelName = level.LevelName;
         _width = level.Width;
         _height = level.Height;
         _timeLimitSeconds = level.TimeLimitSeconds;
@@ -319,13 +334,13 @@ public class LevelBuilder : MonoBehaviour
             foreach (CellData c in block.Cells)
                 cells.Add(new Vector2Int(c.X, c.Y));
 
-            AddBlock(block.Id, block.Color, block.X, block.Y, cells);
+            AddBlock(block.Id, block.Color, block.X, block.Y, cells, block.KeyBlockIds);
         }
 
         RefreshVisuals();
     }
 
-    public BuilderBlock AddBlock(int? id = null, BlockColor color = BlockColor.Red, int x = 0, int y = 0, List<Vector2Int> cells = null)
+    public BuilderBlock AddBlock(int? id = null, BlockColor color = BlockColor.Red, int x = 0, int y = 0, List<Vector2Int> cells = null, List<int> keyBlockIds = null)
     {
         if (!id.HasValue && IsWorldCellOccupied(new Vector2Int(x, y), null))
             FindFirstEmptyCell(out x, out y);
@@ -337,6 +352,7 @@ public class LevelBuilder : MonoBehaviour
 
         block.BlockId = nextId;
         block.Color = color;
+        block.KeyBlockIds = keyBlockIds != null ? new List<int>(keyBlockIds) : new List<int>();
         if (cells != null && cells.Count > 0)
             block.Cells = cells;
         block.NormalizeCells();
@@ -560,25 +576,55 @@ public class LevelBuilder : MonoBehaviour
 
     private void RefreshBlocks()
     {
-        foreach (BuilderBlock block in GetComponentsInChildren<BuilderBlock>(false))
+        BuilderBlock[] blocks = GetComponentsInChildren<BuilderBlock>(false);
+        var keyIds = new HashSet<int>();
+        var pairColors = new Dictionary<int, Color>();
+
+        int pairIndex = 0;
+        for (int i = 0; i < blocks.Length; i++)
         {
+            List<int> blockKeys = blocks[i].GetValidKeyBlockIds();
+            for (int k = 0; k < blockKeys.Count; k++)
+            {
+                int keyId = blockKeys[k];
+                keyIds.Add(keyId);
+                if (!pairColors.ContainsKey(keyId))
+                {
+                    pairColors[keyId] = ColorCatalog.GetKeyLockColor(_colorCatalog, pairIndex);
+                    pairIndex++;
+                }
+            }
+        }
+
+        for (int i = 0; i < blocks.Length; i++)
+        {
+            BuilderBlock block = blocks[i];
             Vector2Int pos = block.GetGridPosition(_cellSize);
             block.SetGridPosition(pos.x, pos.y, _cellSize);
-            SyncBlockCellChildren(block);
+            SyncBlockCellChildren(block, keyIds, pairColors);
         }
     }
 
-    private void SyncBlockCellChildren(BuilderBlock block)
+    private void SyncBlockCellChildren(BuilderBlock block, HashSet<int> keyIds, Dictionary<int, Color> pairColors)
     {
         Color color = GetUnityColor(block.Color);
 
         var existing = new List<BuilderBlockCell>();
-        for (int i = 0; i < block.transform.childCount; i++)
+        for (int i = block.transform.childCount - 1; i >= 0; i--)
         {
-            BuilderBlockCell cellComp = block.transform.GetChild(i).GetComponent<BuilderBlockCell>();
+            Transform child = block.transform.GetChild(i);
+            if (child.name.StartsWith("__KeyIcon") || child.name.StartsWith("__LockIcon"))
+            {
+                DestroyChildObject(child.gameObject);
+                continue;
+            }
+
+            BuilderBlockCell cellComp = child.GetComponent<BuilderBlockCell>();
             if (cellComp != null)
                 existing.Add(cellComp);
         }
+
+        existing.Reverse();
 
         for (int i = existing.Count - 1; i >= block.Cells.Count; i--)
         {
@@ -613,6 +659,48 @@ public class LevelBuilder : MonoBehaviour
             ApplySpriteTemplate(sr, template, color, 1);
             BoardView.ApplyCellSize(sr, _cellSize);
         }
+
+        Vector2Int centerCell = BoardView.GetCenterCellOffset(block.Cells);
+        Vector3 iconLocalPos = new Vector3(centerCell.x * _cellSize, centerCell.y * _cellSize, 0f);
+
+        bool hasKey = keyIds.Contains(block.BlockId) && _keyIconSprite != null;
+        List<int> lockKeys = block.GetValidKeyBlockIds();
+        bool hasLocks = lockKeys.Count > 0 && _lockIconSprite != null;
+        int totalIcons = (hasKey ? 1 : 0) + (hasLocks ? lockKeys.Count : 0);
+        int slotIndex = 0;
+
+        if (hasKey)
+        {
+            Color keyColor = pairColors.TryGetValue(block.BlockId, out Color c) ? c : Color.white;
+            BoardView.GetLockIconSlot(slotIndex++, totalIcons, _cellSize, _keyLockIconScale, out Vector3 slotOffset, out float iconSize);
+            SpawnBuilderBlockIcon(block.transform, iconLocalPos + slotOffset, _keyIconSprite, template, keyColor, "__KeyIcon", iconSize);
+        }
+
+        if (hasLocks)
+        {
+            for (int k = 0; k < lockKeys.Count; k++)
+            {
+                int keyId = lockKeys[k];
+                Color lockColor = pairColors.TryGetValue(keyId, out Color c) ? c : Color.white;
+                BoardView.GetLockIconSlot(slotIndex++, totalIcons, _cellSize, _keyLockIconScale, out Vector3 slotOffset, out float iconSize);
+                SpawnBuilderBlockIcon(block.transform, iconLocalPos + slotOffset, _lockIconSprite, template, lockColor, $"__LockIcon_{keyId}", iconSize);
+            }
+        }
+    }
+
+    private void SpawnBuilderBlockIcon(Transform blockRoot, Vector3 localPos, Sprite sprite, SpriteRenderer template, Color tint, string name, float iconSize = -1f)
+    {
+        var iconGo = new GameObject(name);
+        iconGo.transform.SetParent(blockRoot, false);
+        iconGo.transform.localPosition = localPos;
+
+        SpriteRenderer sr = iconGo.AddComponent<SpriteRenderer>();
+        ApplySpriteTemplate(sr, template, tint, 3);
+        sr.drawMode = SpriteDrawMode.Simple;
+        sr.sprite = sprite;
+
+        float targetSize = iconSize > 0f ? iconSize : _cellSize * Mathf.Max(0.1f, _keyLockIconScale);
+        BoardView.ApplyCellSize(sr, new Vector2(targetSize, targetSize));
     }
 
     private void SyncExitSprites(Transform root, List<Vector3> localOffsets, Color color)
