@@ -54,6 +54,7 @@ public class BoardView : MonoBehaviour
     private readonly Dictionary<int, List<BlockIconEntry>> _blockIcons = new Dictionary<int, List<BlockIconEntry>>();
     private readonly Dictionary<Vector2Int, GameObject> _wallCells = new Dictionary<Vector2Int, GameObject>();
     private readonly List<PulseTarget> _nextGhostPreviews = new List<PulseTarget>();
+    private Dictionary<int, Color> _cachedKeyLockColors;
     private Transform _exitsRoot;
 
     private void Update()
@@ -91,7 +92,7 @@ public class BoardView : MonoBehaviour
         }
     }
 
-    public void Render(BoardState board)
+    public void Render(BoardState board, bool randomizeKeyLockColors = true, bool reuseKeyLockColors = false)
     {
         Clear();
 
@@ -100,7 +101,7 @@ public class BoardView : MonoBehaviour
 
         SpawnBackground(board);
         SpawnBorder(board);
-        SpawnBlocks(board);
+        SpawnBlocks(board, randomizeKeyLockColors, reuseKeyLockColors);
     }
 
     public void ApplyMove(MoveResult result)
@@ -367,10 +368,19 @@ public class BoardView : MonoBehaviour
         }
     }
 
-    private void SpawnBlocks(BoardState board)
+    private void SpawnBlocks(BoardState board, bool randomizeKeyLockColors, bool reuseKeyLockColors)
     {
         IReadOnlyList<BlockData> blocks = board.Blocks;
-        Dictionary<int, Color> pairColors = BuildKeyLockPairColors(blocks, randomize: true);
+        Dictionary<int, Color> pairColors;
+        if (reuseKeyLockColors && _cachedKeyLockColors != null)
+        {
+            pairColors = _cachedKeyLockColors;
+        }
+        else
+        {
+            pairColors = BuildKeyLockPairColors(blocks, randomizeKeyLockColors);
+            _cachedKeyLockColors = pairColors;
+        }
 
         for (int i = 0; i < blocks.Count; i++)
         {
